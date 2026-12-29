@@ -2,6 +2,8 @@
 
 ## 2.9.20
 
+- Kurulu sürümde Windows ile başlat etkinleştirildiğinde varsayılan yöntem erken başlangıçtır. Mevcut başlangıç kayıtları korunur. Yeni oturum açma görevlerinde işlem önceliği 4 olarak ayarlandı.
+
 - Kurucu, otomatik güncelleme tamamlanmadığında başarı bildirmez. Yeniden başlatma gerektiğinde sonuç kodu korunur.
 - Güncelleme denetimi, GitHub özetini hem paket hem de SHA256SUMS.txt için zorunlu tutar. Dosyanın tamamı doğrulanır.
 - Otomatik kontrolü kapatmak bekleyen zamanlayıcıyı ve devam eden otomatik sorguyu iptal eder.

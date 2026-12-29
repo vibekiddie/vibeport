@@ -188,7 +188,7 @@ class Pack {
   Setup.ClearPreferences(false,removed.Add);
   if(removed.Count!=0)throw new Exception("Unexpected preference deletion");
   Setup.ClearPreferences(true,removed.Add);
-  if(removed.Count()!=18||removed.Distinct().Count()!=18||!removed.Contains("LastCheck")||!removed.Contains("WindowPosition")||removed.Contains("Other"))throw new Exception("Preference cleanup scope");
+  if(removed.Count()!=19||removed.Distinct().Count()!=19||!removed.Contains("EarlyStart")||!removed.Contains("LastCheck")||!removed.Contains("WindowPosition")||removed.Contains("Other"))throw new Exception("Preference cleanup scope");
   Console.WriteLine("Preference retention / opt-in deletion OK");
   string app=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"vibeport","vibeport.exe");
   if(!Setup.MatchesLogin(app,"--login")||Setup.MatchesLogin(app,"--other")||Setup.MatchesLogin(app+".other","--login"))throw new Exception("Task ownership");

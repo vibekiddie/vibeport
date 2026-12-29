@@ -13,7 +13,11 @@ DNS, TLS ve hizmet yanıtlarını tek ekranda kontrol et.</p>
 
 ## vibeport 2.9.20
 
+**Erken başlatma** kurulu sürümde Windows ile başlat ilk kez açıldığında varsayılan yöntemdir. Mevcut tercihler korunur. **Ek seçenekler** bölümünden yöntemi değiştirebilir, ilk bağlantı sürelerini **F1 → Genel** altında görebilirsin.
+
 > Bu depo yalnızca kaynak kodunu içerir. WinDivert.dll ve WinDivert64.sys depoya dahil edilmedi. Windows iş akışı istemciyi derler. Sürücüye bağlı testler ve kurulum paketlemesi için doğrulanmış bileşenler gerekir.
+
+> **Dağıtım beklemede.** Önceki kurucudaki antivirüs bulguları ve sürücünün derleme kaynağı henüz açıklığa kavuşmadı. Bu çalışma kopyası genel dağıtım için onaylanmadı.
 
 **Windows 10 ve 11 x64**　 /　 **.NET Framework 4.8**　 /　 **Türkçe ve İngilizce**
 
@@ -141,7 +145,7 @@ Select **Connect** and wait for the result. Click the TLS reading to test again.
 
 ## Kaynaktan derleme
 
-Windows x64 üzerinde kaynak klasöründe aşağıdaki komutları çalıştır. Çevrimdışı testler için gerçek bir kullanıcı oturumu veya ağ bağlantısı gerekmez.
+Windows x64 üzerinde kaynak klasöründe yalnızca istemciyi derlemek için ilk komutu kullan. Tam test ve paketleme için THIRD-PARTY.md belgesinde belirtilen bağımlılıklar ayrıca gereklidir. GitHub Actions kaynak iş akışı yalnızca ilk komutu çalıştırır.
 
 ```bat
 build.cmd

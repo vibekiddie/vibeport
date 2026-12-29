@@ -127,7 +127,9 @@ Ana pencere, kurulum ve kaldırma ekranları her açılışta ana monitörde gö
 
 ### Windows ile başlat · Kapalı
 
-Kurulu sürüm oturum açıldığında normal kullanıcı olarak çalışmak için hesabının Run kaydını kullanır. Bu ayarı kapatmak yalnızca otomatik açılışı kaldırır. Windows hizmeti Bağlan ile başlar. Tepside bağlantı korunur. Bağlantıyı kesince veya Çıkış ile kapatınca hizmet kısa bir beklemenin ardından durur. Oturum açılışını etkinleştirirsen uygulama bağlanmayı dener. Arka planda çalış seçeneği de açıksa pencere gizlenir.
+Kurulu sürümde Ek seçenekler → Erken başlat varsayılan olarak açıktır. Windows ile başlat ayrı bir seçimdir ve ilk kurulumda kapalı kalır. Açtığında seçili başlangıç yöntemi kullanılır. Mevcut normal başlangıç kaydını değiştirmek için Erken başlat düğmesini aç. Düğme geçerli durumu gösterir. Bu seçenek yalnızca kurulu sürümde bulunur. Geçiş, mevcut kaydı kaldırmadan önce Görev Zamanlayıcı kaydını doğrular. Görev yalnızca kendi oturumunda, standart kullanıcı yetkisi ve 4 önceliğiyle çalışır. Görev için ek bekleme ayarlanmaz. Windows genelinde bir değişiklik yapılmaz. Erken başlat seçeneğini kapatırsan normal Run kaydı kullanılır. Windows ile başlat seçeneğini kapatmak otomatik başlangıcı durdurur.
+
+Bir sonraki oturum açılışında F1 → Genel bölümündeki Oturum → işlem süresini önceki ölçümle karşılaştır. Görev önceliği işlemci zamanlamasını etkiler. 15 saniye içinde çalıştırma garantisi yoktur. Bu ayarı kapatmak yalnızca otomatik açılışı kaldırır. Windows hizmeti Bağlan ile başlar. Tepside bağlantı korunur. Bağlantıyı kesince veya Çıkış ile kapatınca hizmet kısa bir beklemenin ardından durur. Oturum açılışını etkinleştirirsen uygulama bağlanmayı dener. Arka planda çalış seçeneği de açıksa pencere gizlenir.
 
 Taşınabilir sürümde başlangıç seçeneği uygulamanın bir kopyasını Program Files altında tutar ve Görev Zamanlayıcı kullanır. Taşınabilir kullanımda yönetici izni gerekir.
 ### Arka planda çalış · Açık

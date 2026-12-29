@@ -403,7 +403,7 @@ partial class Setup : Form {
  internal static int UpdateExitCode(int completion){
   return completion==42?0:completion==3010||completion==1223?completion:1;
  }
- internal static readonly string[] PreferenceNames={"Dns","Split","Compatible","Quic","Startup","Tray","Motion","Recover","English","Diagnostics","Updates","WindowPosition","LastCheck","Quiet","Delay","Lite","SessionOpen","Welcomed"};
+ internal static readonly string[] PreferenceNames={"Dns","Split","Compatible","Quic","Startup","Tray","Motion","Recover","English","Diagnostics","Updates","WindowPosition","LastCheck","Quiet","Delay","Lite","SessionOpen","Welcomed","EarlyStart"};
  internal static void ClearPreferences(bool requested,Action<string> delete){
   if(requested)foreach(string name in PreferenceNames)delete(name);
  }
@@ -413,6 +413,7 @@ partial class Setup : Form {
   using(var k=Registry.CurrentUser.OpenSubKey(run,true)){
    if(k!=null&&String.Equals(k.GetValue("vibeport") as string,command,StringComparison.OrdinalIgnoreCase))k.DeleteValue("vibeport",false);
   }
+  Vibeport.UserSignIn.RemoveEarly();
   if(!eraseSettings)return;
   using(var key=Registry.CurrentUser.OpenSubKey(@"Software\vibeport",true)){
    if(key!=null)ClearPreferences(eraseSettings,name=>key.DeleteValue(name,false));

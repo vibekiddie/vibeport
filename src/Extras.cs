@@ -158,7 +158,7 @@ namespace Vibeport {
     heading=new Font("Segoe UI Semibold",Math.Max(10,S(17)),GraphicsUnit.Pixel);Font=body;
     Put(new Label{Text=Text,TextAlign=ContentAlignment.MiddleLeft,Font=heading},184,19,314,43);
     var x=PanelButton("×",false,Close);x.AccessibleName=app.Both("Kapat","Close");x.Font=heading;Put(x,536,21,40,40);CancelButton=x;
-    Put(new Label{Text=app.Both("Görünüm ve başlangıç","Display and startup"),Font=heading,TextAlign=ContentAlignment.MiddleLeft},54,83,492,34);
+    Put(new Label{Text=app.Both("Görünüm ve başlangıç","Display and startup"),Font=heading,TextAlign=ContentAlignment.MiddleLeft},54,83,326,34);
     Put(new Label{Text=app.Both("Ayar yedeği","Settings backup"),Font=heading,TextAlign=ContentAlignment.MiddleLeft},54,363,492,34);
    }
    protected override void OnPaint(PaintEventArgs e){
@@ -183,6 +183,35 @@ namespace Vibeport {
     var choices=new[]{Both("Sessiz mod","Quiet mode"),Both("Gecikmeli başlangıç","Delayed startup"),Both("Hafif görünüm","Lite mode")};
     var hints=new[]{Both("Masaüstü bildirimlerini gizle.","Hide desktop notifications."),Both("Windows oturumu açıldığında 30 saniye bekle.","Wait 30 seconds after signing in to Windows."),Both("Hareket efektlerini ve arka plan dalgalarını kapat.","Disable motion effects and background waves.")};
     var values=Values();
+    if(preview||ServiceHost.ClientMode){
+     Button mode=null;
+     bool early=preview||Preferences.SelectedMode(opts[4],opts[4]&&UserSignIn.Early,Preferences.PreferEarly);
+     Func<string> caption=()=>early?Both("Erken başlat · Açık","Early start · On"):Both("Erken başlat · Kapalı","Early start · Off");
+     mode=PanelButton(caption(),false,delegate{
+      if(preview)return;
+      try{
+       Preferences.SelectMode(opts[4],!early,v=>UserSignIn.Change(v),v=>Preferences.Save(Preferences.EarlyKey,v));
+       early=!early;
+       mode.Text=caption();
+      }catch(Exception){
+       Prompt(d,english,Both("Başlangıç","Startup"),Both("Başlangıç değiştirilemedi. Görev Zamanlayıcı erişimini ve mevcut başlangıç kaydını kontrol et.","Could not change startup. Check Task Scheduler access and your current startup entry."),null);
+       return;
+      }
+      if(!opts[4]){
+       Prompt(d,english,Both("Başlangıç","Startup"),Both("Tercih kaydedildi. Windows ile başlat hâlâ kapalı.","Preference saved. Start with Windows remains off."),null);
+       return;
+      }
+      if(early&&delayed){
+       Prompt(d,english,Both("Başlangıç","Startup"),Both("Erken başlatma açık. Gecikmeli başlangıç da açık olduğu için bağlantı 30 saniye bekler.","Early start is on. Delayed startup still adds a 30-second wait."),null);
+       return;
+      }
+      Prompt(d,english,Both("Başlangıç","Startup"),early?
+       Both("Erken başlatma etkin. Bir sonraki oturumda bağlantı süresini F1 ekranından kontrol edebilirsin.","Early start enabled. Check F1 after your next sign-in."):
+       Both("Normal Windows başlangıcına dönüldü.","Standard Windows startup restored."),null);
+     });
+     mode.AccessibleDescription=Both("Oturum açılışında çalışacak yöntemi değiştir.","Switch the sign-in launch method.");
+     d.Put(mode,392,82,178,36);
+    }
     for(int i=0;i<3;i++){
      int j=11+i;
      var c=new PreferenceRow{Text=choices[i],hint=hints[i],AccessibleName=choices[i],AccessibleDescription=hints[i],heading=d.heading,Checked=values[j]};

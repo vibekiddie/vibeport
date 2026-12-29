@@ -159,7 +159,28 @@ namespace Vibeport {
       activeRequest.SetValue(fresh,null);
      }
     }
-    var times=new LaunchTimes();
+    check(Preferences.SelectedMode(false,false,true)&&!MainWindow.DefaultOptions()[4],"early default does not enable sign-in");
+    check(!Preferences.SelectedMode(true,false,true)&&Preferences.SelectedMode(true,true,false),"existing registration takes precedence");
+    check(!Preferences.SelectedMode(false,false,false),"explicit normal preference retained");
+    string modeChanges="";
+    Preferences.SelectMode(false,false,v=>modeChanges+="task",v=>modeChanges+=v?"early":"normal");
+    check(modeChanges=="normal","inactive mode preference never registers startup");
+    modeChanges="";
+    try{Preferences.SelectMode(true,true,v=>modeChanges+=v?"E":"N",v=>{throw new IOException();});}catch(IOException){}
+    check(modeChanges=="EN","restore previous mode on preference write error");
+    string order="";
+   UserSignIn.SwitchMode(false,()=>order+="C",()=>{order+="V";return true;},()=>order+="R",()=>order+="U");
+   check(order=="CVR","startup replacement verified before removal");
+   order="";
+   try{UserSignIn.SwitchMode(false,()=>order+="C",()=>false,()=>order+="R",()=>order+="U");}catch(IOException){}
+   check(order=="CU","failed validation preserves previous sign-in method");
+   order="";
+   try{UserSignIn.SwitchMode(false,()=>order+="C",()=>true,()=>{throw new IOException();},()=>order+="U");}catch(IOException){}
+   check(order=="CU","failed previous registration removal rolls back new one");
+   order="";
+   try{UserSignIn.SwitchMode(true,()=>order+="C",()=>false,()=>order+="R",()=>order+="U");}catch(IOException){}
+   check(order=="","existing registration is not removed on validation failure");
+   var times=new LaunchTimes();
     check(LaunchTimes.SinceLogon(50000,10000)==4&&LaunchTimes.SinceLogon(1,2)==-1&&LaunchTimes.SinceLogon(1,0)==-1,"session delay and invalid clocks");
     times.Connected();
     check(times.ReadyMs==-1&&LaunchTimes.Format(-1)=="—","unknown startup measurements");

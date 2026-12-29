@@ -200,43 +200,8 @@ namespace Vibeport {
                 return p.ExitCode;
             }
         }
-        internal static string TaskXml(string exe,string user) {
-            Func<string,string> x=System.Security.SecurityElement.Escape;
-            return "<?xml version=\"1.0\" encoding=\"UTF-16\"?>"+
-                "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">"+
-                "<Triggers><LogonTrigger><UserId>"+x(user)+"</UserId></LogonTrigger></Triggers>"+
-                "<Principals><Principal id=\"a\"><UserId>"+x(user)+"</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>"+
-                "<Settings><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings>"+
-                "<Actions Context=\"a\"><Exec><Command>"+x(exe)+"</Command><Arguments>--login</Arguments></Exec></Actions></Task>";
-        }
-        internal static bool OwnTask(string xml,string path){
-            if(String.IsNullOrEmpty(xml)||String.IsNullOrEmpty(path))return false;
-            try{
-                var doc=new System.Xml.XmlDocument{XmlResolver=null};
-                using(var reader=System.Xml.XmlReader.Create(new StringReader(xml),new System.Xml.XmlReaderSettings{
-                    DtdProcessing=System.Xml.DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=262144})){
-                    doc.Load(reader);
-                }
-                var ns=new System.Xml.XmlNamespaceManager(doc.NameTable);
-                ns.AddNamespace("t","http://schemas.microsoft.com/windows/2004/02/mit/task");
-                var actions=doc.SelectNodes("/t:Task/t:Actions/*",ns);
-                if(actions.Count!=1 || actions[0].LocalName!="Exec" || actions[0].NamespaceURI!=ns.LookupNamespace("t")
-                    || actions[0].SelectNodes("*",ns).Count!=2)return false;
-                var triggers=doc.SelectNodes("/t:Task/t:Triggers/*",ns);
-                var owners=doc.SelectNodes("/t:Task/t:Principals/t:Principal/t:UserId",ns);
-                var logons=doc.SelectNodes("/t:Task/t:Triggers/t:LogonTrigger/t:UserId",ns);
-                if(triggers.Count!=1 || owners.Count!=1 || logons.Count!=1)return false;
-                using(var user=System.Security.Principal.WindowsIdentity.GetCurrent()){
-                    foreach(string value in new[]{owners[0].InnerText,logons[0].InnerText})
-                        if(!String.Equals(value,user.Name,StringComparison.OrdinalIgnoreCase)
-                           && !String.Equals(value,user.User.Value,StringComparison.OrdinalIgnoreCase))return false;
-                }
-                var cmd=actions[0].SelectSingleNode("t:Command",ns);
-                var args=actions[0].SelectSingleNode("t:Arguments",ns);
-                return cmd!=null && args!=null && args.InnerText=="--login" &&
-                    String.Equals(cmd.InnerText,path,StringComparison.OrdinalIgnoreCase);
-            }catch(System.Xml.XmlException){return false;}
-        }
+        internal static string TaskXml(string exe,string user){return UserSignIn.Xml(exe,user,true);}
+        internal static bool OwnTask(string xml,string path){return UserSignIn.OwnTask(xml,path,false);}
         static void NoLink(string path){
             if((File.Exists(path) || Directory.Exists(path)) && (File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)
                 throw new IOException("Başlangıç dizininde bağlantı bulundu.");
@@ -270,15 +235,29 @@ namespace Vibeport {
             catch(System.ComponentModel.Win32Exception){return false;}
             catch(IOException){return false;}
         }
+        internal const string EarlyKey="EarlyStart";
+        internal static bool PreferEarly {get{return Read(EarlyKey,true);}}
+        internal static bool SelectedMode(bool enabled,bool active,bool preferred){
+            return enabled?active:preferred;
+        }
+        internal static void SelectMode(bool enabled,bool early,Action<bool> change,Action<bool> save){
+            if(enabled)change(early);
+            try{save(early);}
+            catch{if(enabled)change(!early);throw;}
+        }
         internal static bool Startup {
             get{
-                if(ServiceHost.ClientMode)
-                    using(var k=Registry.CurrentUser.OpenSubKey(RunKey))
-                        return k!=null && String.Equals(k.GetValue("vibeport") as string,Command(Exe),StringComparison.OrdinalIgnoreCase);
+                if(ServiceHost.ClientMode)return UserSignIn.Standard||UserSignIn.Early;
                 return PortableStartup();
             }
             set{
                 if(ServiceHost.ClientMode){
+                    if(value&&UserSignIn.Early)return;
+                    if(value&&PreferEarly&&!UserSignIn.Standard){
+                        UserSignIn.Change(true,true);
+                        return;
+                    }
+                    if(!value&&(!UserSignIn.Standard||UserSignIn.Early))UserSignIn.RemoveEarly();
                     using(var k=Registry.CurrentUser.CreateSubKey(RunKey)){
                         object saved=k.GetValue("vibeport");
                         if(saved!=null&&!String.Equals(saved as string,Command(Exe),StringComparison.OrdinalIgnoreCase))

@@ -596,6 +596,11 @@ namespace Vibeport {
             string sid;
             using(var identity=System.Security.Principal.WindowsIdentity.GetCurrent())sid=identity.User.Value;
             string xml=Preferences.TaskXml(appPath,sid);
+                string earlyXml=UserSignIn.Xml(appPath,sid,false);
+                Assert(xml.Contains("<Priority>4</Priority>")&&earlyXml.Contains("<Priority>4</Priority>"),"priority 4 for both startup definitions");
+                Assert(earlyXml.Contains("<RunLevel>LeastPrivilege</RunLevel>")&&!earlyXml.Contains("HighestAvailable")&&!earlyXml.Contains("<Delay>"),"installed startup has no extra delay or elevation");
+                Assert(UserSignIn.OwnTask(earlyXml,appPath,true)&&!UserSignIn.OwnTask(xml,appPath,true),"early startup accepts only normal user task");
+                Assert(!UserSignIn.OwnTask(earlyXml.Replace(sid,"S-1-0-0"),appPath,true)&&!UserSignIn.OwnTask(earlyXml.Replace("--login","--other"),appPath,true),"early startup rejects foreign owner or action");
             Assert(!Preferences.OwnTask(xml.Replace(sid,"S-1-0-0"),appPath),"reject another user's login task");
             Assert(!Preferences.OwnTask(xml.Replace("LogonTrigger","BootTrigger"),appPath),"reject non-login task");
             Assert(!Preferences.OwnTask(xml.Replace("</Exec>","<Command>other</Command></Exec>"),appPath),"reject duplicate task commands");

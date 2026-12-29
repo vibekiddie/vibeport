@@ -13,8 +13,8 @@ namespace Vibeport {
    if(screen!=null)desired.Location=WindowFit.Clamp(selected.WorkingArea,desired.Size,Location);
    if(layoutReady&&zoom!=z){
     DropArt();
-    foreach(var f in fonts.Values)f.Dispose();
-    fonts.Clear();hits.Clear();Invalidate();
+    if(Enabled)ClearFonts();
+    hits.Clear();Invalidate();
    }
    zoom=z;
    if(Bounds!=desired)Bounds=desired;

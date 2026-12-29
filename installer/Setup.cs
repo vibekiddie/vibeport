@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("vibeport Kurulum")]
 #endif
 [assembly: AssemblyProduct("vibeport")]
-[assembly: AssemblyVersion("2.9.16")]
-[assembly: AssemblyFileVersion("2.9.16")]
+[assembly: AssemblyVersion("2.9.20")]
+[assembly: AssemblyFileVersion("2.9.20")]
 partial class Setup : Form {
  public const string Id="{11627344-9A9A-4AEC-97EF-A912679C1EE6}";
  [DllImport("msi.dll",CharSet=CharSet.Unicode)] static extern int MsiQueryProductState(string product);
@@ -389,10 +389,20 @@ partial class Setup : Form {
    }
    if(!netConsent)Working(false);
    if(launch){var finish=new Timer{Interval=1400};finish.Tick+=delegate{finish.Dispose();if(!IsDisposed)Close();};finish.Start();}
-   if(done&&restart)info.Text="Dosyalar Windows yeniden başlatıldığında güncellenecek.";
+   if(done&&restart)info.Text=remove?"İşlemi tamamlamak için Windows’u yeniden başlat.":"Dosyalar Windows yeniden başlatıldığında güncellenecek.";
   }
  }
  bool launch;
+ // Keep the parent/child completion protocol separate from public update exit codes.
+ internal static int CompletionCode(bool completed,bool removal,bool erase,bool needsRestart,bool open){
+  if(!completed)return 1;
+  if(removal)return erase?44:43;
+  if(needsRestart)return 3010;
+  return open?42:1;
+ }
+ internal static int UpdateExitCode(int completion){
+  return completion==42?0:completion==3010||completion==1223?completion:1;
+ }
  internal static readonly string[] PreferenceNames={"Dns","Split","Compatible","Quic","Startup","Tray","Motion","Recover","English","Diagnostics","Updates","WindowPosition","LastCheck","Quiet","Delay","Lite","SessionOpen","Welcomed"};
  internal static void ClearPreferences(bool requested,Action<string> delete){
   if(requested)foreach(string name in PreferenceNames)delete(name);
@@ -428,13 +438,15 @@ partial class Setup : Form {
  }
  [STAThread] static void Main(string[] args){
   bool auto=AutoUpdate(args);
+  bool child=args.Length==1&&(args[0]=="--install"||args[0]=="--apply-update");
+  if(auto||child)Environment.ExitCode=1;
   Application.EnableVisualStyles();
   try{
   if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)){
    if(args.Length!=0&&!auto)throw new UnauthorizedAccessException("Kurulum için yönetici izni gerekiyor.");
    try{
     using(var elevated=Process.Start(new ProcessStartInfo(Application.ExecutablePath,auto?"--apply-update":"--install"){UseShellExecute=true,Verb="runas"})){
-     elevated.WaitForExit();Complete(elevated.ExitCode);if(auto&&elevated.ExitCode!=42)Environment.ExitCode=1;
+     elevated.WaitForExit();Complete(elevated.ExitCode);if(auto)Environment.ExitCode=UpdateExitCode(elevated.ExitCode);
     }
    }catch(System.ComponentModel.Win32Exception e){if(e.NativeErrorCode!=1223)throw;if(auto)Environment.ExitCode=1223;}
    return;
@@ -453,9 +465,12 @@ partial class Setup : Form {
     }
 #endif
     Application.Run(form);
-    int result=form.launch?42:form.done&&form.remove?(form.erase.Checked?44:43):0;
-    if(args.Length==1&&(args[0]=="--install"||args[0]=="--apply-update"))Environment.ExitCode=result;
-    else Complete(result);
+    int result=CompletionCode(form.done,form.remove,form.erase.Checked,form.restart,form.launch);
+    if(child)Environment.ExitCode=result;
+    else{
+     Complete(result);
+     if(auto)Environment.ExitCode=UpdateExitCode(result);
+    }
    }
   }
   }catch(Exception ex){MessageBox.Show(Localize("Kurulum başlatılamadı. ",DefaultEnglish)+Localize(ex.Message,DefaultEnglish),"vibeport",MessageBoxButtons.OK,MessageBoxIcon.Error);}

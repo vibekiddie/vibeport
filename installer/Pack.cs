@@ -8,7 +8,7 @@ using System.Text;
 using System.Collections.Generic;
 
 class Pack {
- const string stem="vibeport-2.9.16-", msi="out\\vibeport.msi";
+ const string stem="vibeport-2.9.20-", msi="out\\vibeport.msi";
  static readonly string[] files=Setup.PayloadFiles;
  static dynamic engine,db;
  static string Hash(string f){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(File.ReadAllBytes(f))).Replace("-","");}
@@ -88,7 +88,7 @@ class Pack {
   info.Property[7]="x64;1033";info.Property[9]=Guid.NewGuid().ToString("B").ToUpperInvariant();
   info.Property[14]=500; info.Property[15]=2; info.Persist();
   Table("Property","Property CHAR(72) NOT NULL, Value CHAR(0) NOT NULL","Property");
-  foreach(string pair in new[]{"ProductCode="+Setup.Id,"UpgradeCode={8C02EA2B-040F-4F19-8D9A-1705F9925E09}","ProductName=vibeport","ProductVersion=2.9.16","Manufacturer=vibekiddie","ProductLanguage=1033","ALLUSERS=1","ARPSYSTEMCOMPONENT=1","ARPNOMODIFY=1","ARPNOREPAIR=1","ARPPRODUCTICON=app.ico","SecureCustomProperties=DESKTOPLINK"}){
+  foreach(string pair in new[]{"ProductCode="+Setup.Id,"UpgradeCode={8C02EA2B-040F-4F19-8D9A-1705F9925E09}","ProductName=vibeport","ProductVersion=2.9.20","Manufacturer=vibekiddie","ProductLanguage=1033","ALLUSERS=1","ARPSYSTEMCOMPONENT=1","ARPNOMODIFY=1","ARPNOREPAIR=1","ARPPRODUCTICON=app.ico","SecureCustomProperties=DESKTOPLINK"}){
    string[] kv=pair.Split('=');Row("Property","Property,Value",kv[0],kv[1]);
   }
   Table("Icon","Name CHAR(72) NOT NULL, Data OBJECT NOT NULL","Name");StreamRow("Icon","app.ico","src\\vibeport.ico");
@@ -116,7 +116,7 @@ class Pack {
   Row("MsiLockPermissionsEx","MsiLockPermissionsEx,LockObject,`Table`,SDDLText","StartNetwork","Network","ServiceInstall","D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;LCRP;;;IU)");
   Table("Registry","Registry CHAR(72) NOT NULL, Root SHORT NOT NULL, `Key` CHAR(255) NOT NULL, Name CHAR(255), Value CHAR(0), Component_ CHAR(72) NOT NULL","Registry");
   const string arp=@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\vibeport";
-  foreach(string entry in new[]{"DisplayName=vibeport","DisplayVersion=2.9.16","Publisher=vibekiddie","InstallLocation=[APPDIR]","DisplayIcon=[#F0],0","UninstallString=\"[#F12]\"","NoModify=#1","NoRepair=#1"}){
+  foreach(string entry in new[]{"DisplayName=vibeport","DisplayVersion=2.9.20","Publisher=vibekiddie","InstallLocation=[APPDIR]","DisplayIcon=[#F0],0","UninstallString=\"[#F12]\"","NoModify=#1","NoRepair=#1"}){
    string[] kv=entry.Split('=');
    Row("Registry","Registry,Root,`Key`,Name,Value,Component_","Arp"+kv[0],2,arp,kv[0],kv[1],"C12");
   }
@@ -148,6 +148,17 @@ class Pack {
  }
  [STAThread] static void Main(string[] args){
   if(args.Length==0){Build();return;}
+  if(Setup.CompletionCode(false,false,false,false,false)!=1||
+     Setup.CompletionCode(true,false,false,false,false)!=1||
+     Setup.CompletionCode(true,false,false,true,false)!=3010||
+     Setup.CompletionCode(true,true,true,true,false)!=44||
+     Setup.CompletionCode(true,true,false,false,false)!=43||
+     Setup.CompletionCode(true,false,false,false,true)!=42)
+   throw new Exception("Setup completion protocol");
+  if(Setup.UpdateExitCode(42)!=0||Setup.UpdateExitCode(3010)!=3010||Setup.UpdateExitCode(1223)!=1223||
+     Setup.UpdateExitCode(0)!=1||Setup.UpdateExitCode(1)!=1||Setup.UpdateExitCode(43)!=1)
+   throw new Exception("Update result mapping");
+  Console.WriteLine("12 setup completion checks OK");
   int end=-1;
   if(Setup.Transaction(()=>0,()=>{},state=>{end=state;return 0;})!=0||end!=1)throw new Exception("Commit failed");
   foreach(int scenario in new[]{1,2,3,4}){
@@ -218,16 +229,16 @@ class Pack {
      Setup.OwnerMatches("SID","OTHER","SID","DOMAIN\\user"))throw new Exception("Task owner");
   Console.WriteLine("4 task ownership checks OK");
   if(!Setup.AutoUpdate(new[]{"--update"})||Setup.AutoUpdate(new string[0])||Setup.AutoUpdate(new[]{"--update","extra"})||Setup.AutoUpdate(new[]{"--install"}))throw new Exception("Update launch flags");
-  if(Setup.ParseInstalled("2.9.16")!=Setup.ParseInstalled("2.9.16.0")||Setup.ParseInstalled("2.9.15.10")<=Setup.ParseInstalled("2.9.15.2"))throw new Exception("Version order");
-  foreach(string v in new[]{"2.9.15","2.9.15.10","2.9.16.0","2.9.16.1","2.10.0","unknown"}){
+  if(Setup.ParseInstalled("2.9.20")!=Setup.ParseInstalled("2.9.20.0")||Setup.ParseInstalled("2.9.19.10")<=Setup.ParseInstalled("2.9.19.2"))throw new Exception("Version order");
+  foreach(string v in new[]{"2.9.19","2.9.19.10","2.9.20.0","2.9.20.1","2.10.0","unknown"}){
    using(var u=new Setup(true,Setup.ParseInstalled(v))){
     u.SetEnglish(true);
-    string wanted=v.StartsWith("2.9.15")?"Update":v=="2.9.16.0"?"Repair":"Close";
+    string wanted=v.StartsWith("2.9.19")?"Update":v=="2.9.20.0"?"Repair":"Close";
     if(!u.Controls.Cast<System.Windows.Forms.Control>().Any(c=>c.Text==wanted))throw new Exception("Setup state "+v);
     u.SetEnglish(false);
-    if(v=="2.9.15"||v=="2.10.0"){
+    if(v=="2.9.19"||v=="2.10.0"){
      u.ShowInTaskbar=false;u.StartPosition=System.Windows.Forms.FormStartPosition.Manual;u.Location=new System.Drawing.Point(-20000,-20000);u.Show();
-     using(var bmp=new System.Drawing.Bitmap(u.Width,u.Height)){u.DrawToBitmap(bmp,u.ClientRectangle);bmp.Save(v=="2.9.15"?"out\\update.png":"out\\blocked.png");}
+     using(var bmp=new System.Drawing.Bitmap(u.Width,u.Height)){u.DrawToBitmap(bmp,u.ClientRectangle);bmp.Save(v=="2.9.19"?"out\\update.png":"out\\blocked.png");}
     }
    }
   }

@@ -17,7 +17,7 @@ namespace Vibeport {
         string Both(string tr,string en){return english?en:tr;}
         void SetLabels(){
             AccessibleName=L("vibeport bağlantı yöneticisi");
-            if(menu==null)return;
+            if(menu==null){UpdateTray();return;}
             menu.Items[2].Text=L("vibeport’u aç");diagnose.Text=L("Bağlantıyı sına");menu.Items[9].Text=L("Çıkış");
             traySettings.Text=Both("Ayarlar","Settings");trayAbout.Text=Both("Hakkında","About");
             UpdateTray();
@@ -47,25 +47,37 @@ namespace Vibeport {
                         if(services!=null)services.Log.Enabled=false;
                     }
                 }
-                if(id==20)autoUpdate=value;
+                if(id==20){autoUpdate=value;if(!value)StopAutoUpdates();}
                 if(keyboard)Announce();
                 preferenceError="";
             }catch{preferenceError=Both("Ayar kaydedilemedi. Windows izinlerini kontrol et.","Could not save settings. Check Windows permissions.");}
             Animate();
         }
+        CancellationTokenSource automaticLookup;
+        void StopAutoUpdates(){
+            CancelStartupUpdate();
+            if(automaticLookup!=null)automaticLookup.Cancel();
+        }
         async void CheckUpdates(bool automatic){
+            CancelStartupUpdate();
             if(preview || exiting || updating || downloading || !Updates.Configured)return;
             updating=true;updateError=false;release=null;latest=null;preferenceError="";Invalidate();
+            var request=automatic?CancellationTokenSource.CreateLinkedTokenSource(lookupStop.Token):null;
+            automaticLookup=request;
             try{
-                var candidate=await Updates.Latest(lookupStop.Token);
-                if(exiting||(automatic&&!autoUpdate))return;
+                var candidate=await Updates.Latest(automatic?request.Token:lookupStop.Token);
+                if(exiting||(automatic&&(!autoUpdate||request.IsCancellationRequested)))return;
                 var version=Updates.VersionOf(candidate);
                 release=candidate;
                 FinishUpdate(version);
                 if(automatic && autoUpdate && latest>Updates.Current && tray!=null)
                     Notify(UpdateText());
-            }catch{updateError=true;}
-            finally{updating=false;if(!exiting)Invalidate();}
+            }catch{updateError=!exiting&&(!automatic||!request.IsCancellationRequested);}
+            finally{
+                automaticLookup=null;
+                if(request!=null)request.Dispose();
+                updating=false;if(!exiting)Invalidate();
+            }
         }
         void FinishUpdate(Version version){
             latest=version;updating=false;updateError=false;

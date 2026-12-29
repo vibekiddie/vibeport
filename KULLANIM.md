@@ -1,4 +1,4 @@
-# vibeport 2.9.16 kullanım kılavuzu
+# vibeport 2.9.20 kullanım kılavuzu
 
 Bu kılavuzda **açık** ve **kapalı** ifadeleri ilk kullanımdaki değerleri belirtir. Daha önce aynı Windows hesabında vibeport kullandıysan kaydedilmiş tercihlerin yüklenir.
 
@@ -18,23 +18,23 @@ Kurulum ve kaldırma penceresinin üst bölümündeki **EN** veya **TR** düğme
 
 Kurulu sürümde **Güncelle** ile güncelleme yapılırken dosyalar ve kaldırma kaydı kontrol edilir. Kurulum veya doğrulama başarısız olursa Windows Installer geri alma işlemini başlatır. Geri alma kapalıysa güncelleme başlatılmaz. Geri alma onaylanamazsa önceki Setup dosyasını sakla ve Onar seçeneğini kullan. Tamamlanmış güncellemeyi sonradan geri alma ve taşınabilir ZIP değişimi bu işlemin kapsamı dışındadır.
 
-Bu paketin dosya sürümü **2.9.16**. İlk kurulumda **Kur**, aynı sürümde **Onar** görünür. Kurulu sürüm daha yeniyse bu paket üzerine yazmaz. Daha eski bir sürüm kuruluysa **yeni** Setup dosyasındaki **Güncelle** seçeneğini kullan. Taşınabilir kopyayı yenilerken ZIP’i yeni bir klasöre çıkar.
+Bu paketin dosya sürümü **2.9.20**. İlk kurulumda **Kur**, aynı sürümde **Onar** görünür. Kurulu sürüm daha yeniyse bu paket üzerine yazmaz. Daha eski bir sürüm kuruluysa **yeni** Setup dosyasındaki **Güncelle** seçeneğini kullan. Taşınabilir kopyayı yenilerken ZIP’i yeni bir klasöre çıkar.
 
 Windows 10/11 x64, .NET Framework 4.8 veya üzeri, Windows curl.exe ve yönetici izni gerekir. WinDivert 2.2 DLL ve sürücü dosyaları her iki pakete dahildir. Sürücü bağlantı başlatıldığında kullanılır.
 
-Kurulum EXE’si, uygulama ve DLL imzasızdır. İndirdiğin dosyanın SHA-256 değerini güvenilir bir kaynaktan aldığın SHA256SUMS.txt ile karşılaştır. Örneğin Komut İstemi’nde `certutil -hashfile vibeport-2.9.16-Setup.exe SHA256` kullanabilirsin. Değerler uyuşmuyorsa çalıştırma. Windows korumalarını kapatma.
+Kurulum EXE’si, uygulama ve DLL imzasızdır. İndirdiğin dosyanın SHA-256 değerini güvenilir bir kaynaktan aldığın SHA256SUMS.txt ile karşılaştır. Örneğin Komut İstemi’nde `certutil -hashfile vibeport-2.9.20-Setup.exe SHA256` kullanabilirsin. Değerler uyuşmuyorsa çalıştırma. Windows korumalarını kapatma.
 
 ### Kurulum sihirbazı
 
 1. Önceki kurulum varsa **Güncelle** veya **Onar** açık uygulamayı kendisi kapatır. Yalnızca taşınabilir bir başlangıç kopyası varsa önce **Windows ile başlat** seçeneğini kapat, uygulamadan çık ve Program Files altındaki eski vibeport klasörünü yedekleyip taşı.
-2. **vibeport-2.9.16-Setup.exe** dosyasını aç. Masaüstü kısayolunu istersen işaretle ve **Kur** düğmesine bas. Setup açılırken Windows yönetici onayı ister. Standart kullanıcı hesabında yönetici bilgileri gerekebilir. Onay vermeden kurulum başlamaz.
+2. **vibeport-2.9.20-Setup.exe** dosyasını aç. Masaüstü kısayolunu istersen işaretle ve **Kur** düğmesine bas. Setup açılırken Windows yönetici onayı ister. Standart kullanıcı hesabında yönetici bilgileri gerekebilir. Onay vermeden kurulum başlamaz.
 3. .NET eksikse izin verdiğinde Microsoft web yükleyicisi indirilir ve yayıncı imzası doğrulanır. İnternet gerekir. Lisans koşullarını incele. **Kabul et ve kur** ile onay verirsen bileşen arka planda kurulur. Yeniden başlatma istenirse bilgisayarı yeniden başlatıp Setup’ı tekrar aç. İndirme başarısız olursa [Microsoft .NET 4.8](https://dotnet.microsoft.com/en-us/download/dotnet-framework/thank-you/net48-web-installer) üzerinden kurulumu tamamla. Windows curl.exe eksikse Windows Update ile sistemi güncelle.
 4. Kurulum ve onarım başarıyla tamamlandığında uygulama otomatik açılır. Yeniden başlatma gerekiyorsa Windows yeniden açıldığında Başlat menüsünü kullan. Bağlanmak için **Bağlan** düğmesine bas.
 5. Kurulum adımlarını doğrudan vibeport penceresinde takip edebilirsin. Dosyalar eksilirse uygulamayı kapatıp aynı Setup dosyasını tekrar aç ve **Onar**’ı seç. Onarım kurulu dosyaları yeniden yazar. **Kaldır** seçeneği Windows Installer ile uygulamayı kaldırır. İşlem başarısız olursa gösterilen hata kodunu ve varsa kayıt yolunu not et. Bu işlemler için kurulum dosyasını sakla.
 
 ### Taşınabilir kullanım
 
-**vibeport-2.9.16-Portable.zip** içeriğini ayrı bir klasöre çıkar. DLL ve SYS dosyalarını EXE ile birlikte tut. .NET 4.8 hazırsa **vibeport.exe** dosyasını doğrudan aç. Bu sürüm de yönetici izni ister. Tercihler Windows hesabına kaydedilir. **Windows ile başlat** seçeneği ek bir kopya oluşturabilir.
+**vibeport-2.9.20-Portable.zip** içeriğini ayrı bir klasöre çıkar. DLL ve SYS dosyalarını EXE ile birlikte tut. .NET 4.8 hazırsa **vibeport.exe** dosyasını doğrudan aç. Bu sürüm de yönetici izni ister. Tercihler Windows hesabına kaydedilir. **Windows ile başlat** seçeneği ek bir kopya oluşturabilir.
 
 ## Bağlantı
 
@@ -150,9 +150,13 @@ Motor beklenmedik şekilde durduğunda yeniden başlatmayı, başarısız kontro
 - **Ayarları dışa aktar** için yeni bir .vbp adı veya geçerli bir önceki yedek seç. Farklı içerikli bir dosyanın üzerine yazılmaz. Bu işlem 14 açma ve kapatma tercihini .vbp dosyasına kaydeder. Dosyaya tanı kayıtları, özel test adresi, günlükler veya pencere konumu yazılmaz.
 - **Ayarları içe aktar** dosyayı denetler ve onay ister. Windows ile başlat, tanı ve açılışta güncelleme tercihlerini onaylamadan önce kontrol et. Ağ seçenekleri değişirse etkin bağlantı yeniden başlatılabilir.
 
-### Beklenmedik kapanma
+### İsteğe bağlı güvenli başlangıç
 
-Önceki oturum normal şekilde bitmediyse açılışta güvenli başlangıç önerilir. Evet seçildiğinde yalnızca o oturum için hareketler, otomatik bağlantı ve otomatik sürüm kontrolü kapanır. Tercihler silinmez. Elektrik kesintisi veya Görev Yöneticisi’nden sonlandırma da bu soruyu tetikleyebilir.
+Normal başlangıçta önceki oturumla ilgili soru gösterilmez. Uygulama tamamen kapalıyken `vibeport.exe --safe` komutuyla güvenli başlangıcı elle seçebilirsin. Yalnızca o oturum için otomatik bağlantı, hareketler ve otomatik sürüm sorgusu kapanır.
+
+**Başlangıç süreleri.** F1 → Genel ekranında 10 saniyeden kısa süreler milisaniye, diğerleri saniye olarak görünür. Oturum → işlem, Windows oturum açılışı ile Vibeport işleminin başlaması arasındaki süredir. İşlem → istemci, varsa seçilen 30 saniyelik beklemeyi de içerir. İstemci → bağlı, otomatik bağlantı isteğinden ilk tam doğrulamaya kadar geçen süredir. Oturum bilgisi alınamıyorsa, elle açılışta veya ölçüm henüz bitmediyse ilgili satırda — görünür. İlk doğrulama tamamlandığında açık F1 ekranındaki bağlantı süresi kendiliğinden güncellenir. Bu süreler dosyaya yazılmaz ve gönderilmez.
+
+En hızlı otomatik bağlantı için Windows ile başlat açık ve Ek seçenekler → Gecikmeli başlangıç kapalı olmalıdır. Windows’un oturum açma sırası ve ağın hazır olması toplam süreyi etkiler.
 
 ### Sistem tepsisi ve klavye
 
@@ -175,7 +179,7 @@ Bildirim alanındaki simgeye sol tıklayarak Vibeport Mini’yi aç. Panelde dur
 
 - **Dil · Otomatik.** Kayıtlı bir tercih yoksa Türkçe Windows’ta Türkçe, diğer dillerde İngilizce açılır. Türkçe / EN düğmesine basarak İngilizceye geç. Geri dönmek için **Settings → Language & privacy → English / TR** yolunu kullan. Windows’un kendi hata mesajları işletim sistemi dilinde kalabilir.
 - **Yerel tanı kaydı · Kapalı.** Açtıktan sonra varsayılan hedefle yeni bir tam kontrol yap. Sonuçlar masaüstündeki `vibeport-tani.txt` dosyasına ve kullanıcı kayıt defterine yazılabilir. Kapatmak önceki dosyayı silmez. Dosya gönderilmez. Masaüstü eşitlemesi kullandığında raporu eşitleme hizmetin kopyalayabilir.
-- **Açılışta kontrol et · Kapalı.** Açarsan uygulama her başlatıldığında GitHub’dan en son kararlı sürüm etiketini sorar. Daha yeni bir sürüm bulunduğunda bildirim gösterebilir. GitHub, bağlantı IP adresini ve istemci sürümünü görebilir.
+- **Açılışta kontrol et · Kapalı.** Açarsan istemci hazır olduktan 60 saniye sonra GitHub’dan en son kararlı sürüm etiketini sorar. Daha yeni bir sürüm bulunduğunda bildirim gösterebilir. GitHub, bağlantı IP adresini ve istemci sürümünü görebilir.
 - **Güncellemeleri denetle.** **Şimdi kontrol et** yalnızca bir kez sorgular. Otomatik kontrolü açmaz. Taslak ve ön sürümler dikkate alınmaz. Sonuç uygulamanın kendi sürümü içindir. **Ctrl + U** bu ekranı açar ve denetimi başlatır.
 - **Yenilikler** yeni sürümün yayın notlarını gösterir. Not yoksa bunu belirtir.
 - **Güncelleştir.** Ctrl+U ile sürümü denetle. Yenilikler ekranında Güncelleştir düğmesi kurucuyu indirir. Dosya boyutu, SHA256SUMS.txt, GitHub SHA-256 özeti ve sürüm eşleşirse kurulum başlar. Bu kontroller yayıncı imzası yerine geçmez. Windows yönetici onayı gerekebilir. Bağlantı kısa süre kesilir. Başarılı kurulumdan sonra uygulama yeniden açılır. Yeniden başlatma gerekirse kurucunun uyarısını izle. Portable sürümde İndir ve doğrula ile ZIP kaydedilir.

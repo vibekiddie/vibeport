@@ -297,7 +297,7 @@ partial class Setup {
   FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;StartPosition=FormStartPosition.Manual;Fit();
   ClientSize=new Size(S(700),S(590));BackColor=Gray(12);ForeColor=Gray(248);
   repair=maintenance;
-  Add(new Label{Text="2.9.16   /   x64",TextAlign=ContentAlignment.MiddleLeft,ForeColor=Gray(156)},159,19,122,30,13);
+  Add(new Label{Text="2.9.20   /   x64",TextAlign=ContentAlignment.MiddleLeft,ForeColor=Gray(156)},159,19,122,30,13);
   var min=Add(new Pill{Text="−",AccessibleName="Küçült",TabStop=false},596,15,35,35,18);
   min.Click+=delegate{WindowState=FormWindowState.Minimized;};
   cancel=Add(new Pill{Text="×",AccessibleName="Kapat",TabStop=false},642,15,35,35,21);
@@ -361,7 +361,7 @@ partial class Setup {
   if(done){
    desktop.Visible=uninstall.Visible=false;next.Left=S(226);
    info.Text=remove?"Kurulum dosyaları ve kısayollar kaldırıldı.":PayloadFiles.Length+" dosyanın bütünlüğü doğrulandı";
-   note.Visible=true;note.Text=remove?(erase.Checked?"Kapanışta kullanıcı tercihlerin silinecek.":"Kullanıcı tercihlerin korundu."):"vibeport    /    2.9.16    •    x64";
+   note.Visible=true;note.Text=remove?(erase.Checked?"Kapanışta kullanıcı tercihlerin silinecek.":"Kullanıcı tercihlerin korundu."):"vibeport    /    2.9.20    •    x64";
   }
  }
 }

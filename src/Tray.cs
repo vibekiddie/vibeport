@@ -30,7 +30,13 @@ namespace Vibeport {
   internal static double Ease(double t){
    t=Math.Max(0,Math.Min(1,t));return 1-(1-t)*(1-t)*(1-t);
   }
+  protected override void OnVisibleChanged(EventArgs e){
+   if(!Visible&&!Disposing&&!IsDisposed&&timer!=null){timer.Stop();elapsed.Reset();}
+   base.OnVisibleChanged(e);
+  }
   void Advance(object sender,EventArgs args){
+   if(Disposing||IsDisposed)return;
+   if(!Visible){timer.Stop();elapsed.Reset();return;}
    if(phase==Phase.Holding){
     if(!animate){Close();return;}
     phase=Phase.Leaving;elapsed.Restart();timer.Interval=16;return;
@@ -92,6 +98,7 @@ namespace Vibeport {
    Invalidate();
    if(preview)return;
    if(!Visible)Show();
+   if(!Visible||Disposing||IsDisposed)return;
    if(!entrance){Hold();return;}
    phase=Phase.Entering;elapsed.Restart();timer.Interval=16;timer.Start();
   }
@@ -128,7 +135,10 @@ namespace Vibeport {
   void Notify(string text,int kind=0){
    if(quiet||preview||exiting||tray==null||(mini!=null&&mini.Visible))return;
    try{
-    if(notice==null||notice.IsDisposed)notice=new Notice(ShowApp){Icon=Icon};
+    if(notice==null||notice.IsDisposed){
+     notice=new Notice(ShowApp){Icon=Icon};
+     notice.Disposed+=delegate(object sender,EventArgs args){if(ReferenceEquals(sender,notice))notice=null;};
+    }
     notice.Present(text,false,kind,Moving);
    }catch(System.ComponentModel.Win32Exception){
     if(notice!=null)notice.Dispose();
@@ -136,6 +146,7 @@ namespace Vibeport {
    }
   }
   void BuildMenu(){
+   if(menu!=null||exiting)return;
    menu=new ContextMenuStrip{ShowImageMargin=false,BackColor=Art.Gray(16),ForeColor=Art.Gray(239),Renderer=new TrayStyle(),Padding=new Padding(5)};
    menu.Items.Add("vibeport’u aç",null,(s,e)=>ShowApp());
    toggle=new ToolStripMenuItem("Bağlan",null,(s,e)=>Power());
@@ -149,6 +160,8 @@ namespace Vibeport {
    foreach(ToolStripItem item in menu.Items)if(item is ToolStripMenuItem){
     item.Padding=new Padding(14,8,18,8);item.TextAlign=ContentAlignment.MiddleLeft;
    }
+   SetLabels();
+   if(tray!=null)tray.ContextMenuStrip=menu;
   }
  }
 }

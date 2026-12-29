@@ -45,8 +45,8 @@ namespace Vibeport {
      if(exiting||IsDisposed)return;
      if(installed){
       applying=true;downloadStop=null;Invalidate();
-      await System.Threading.Tasks.Task.Run(()=>Updates.StartUpdate(candidate,dir,expected,stop.Token));
-      if(!exiting)preferenceError=Both("Kurulum kapandı. Sürümü yeniden denetleyebilirsin.","Setup closed. Check the version again.");
+      bool restart=await System.Threading.Tasks.Task.Run(()=>Updates.StartUpdate(candidate,dir,expected,stop.Token));
+      if(!exiting)preferenceError=restart?Both("Güncellemeyi tamamlamak için Windows’u yeniden başlat.","Restart Windows to finish the update."):Both("Kurulum kapandı. Sürümü yeniden denetleyebilirsin.","Setup closed. Check the version again.");
      }else preferenceError=Both("SHA-256 doğrulandı. Kaydedildi  ·  ","SHA-256 verified. Saved  ·  ")+file;
     }catch(Exception ex){
      preferenceError=stop.IsCancellationRequested||ex is OperationCanceledException?Both("Güncelleme iptal edildi.","Update canceled."):
@@ -89,6 +89,7 @@ namespace Vibeport {
    readonly float scale;
    readonly Button[] tabs=new Button[5];
    readonly TextBox reader;
+   readonly string[] documents=new string[5];
    readonly Font normal,strong;
    readonly Bitmap badge;
    readonly bool en;
@@ -98,8 +99,22 @@ namespace Vibeport {
    void Place(Control c,int x,int y,int w,int h){
     c.SetBounds(S(x),S(y),S(w),S(h));Controls.Add(c);
    }
+   readonly string[] startup;
+   readonly LaunchTimes measured;
+   void RefreshReadyTime(){
+    startup[2]=(en?"Client → connected":"İstemci → bağlı")+"   "+LaunchTimes.Format(measured.ReadyMs);
+    if(current==0&&!Disposing&&!IsDisposed)Invalidate();
+   }
    internal AboutPanel(MainWindow owner){
     en=owner.english;Text=owner.Both("Hakkında ve lisanslar","About and licenses");
+    if(owner.launchTimes!=null){
+     long wait,client;
+     owner.launchTimes.Snapshot(owner.login,out wait,out client);
+     startup=new[]{
+      owner.Both("Oturum → işlem","Sign-in → process")+"   "+LaunchTimes.Format(wait),
+      owner.Both("İşlem → istemci","Process → client")+"   "+LaunchTimes.Format(client),
+      owner.Both("İstemci → bağlı","Client → connected")+"   "+LaunchTimes.Format(owner.launchTimes.ReadyMs)};
+    }
     BackColor=Art.Gray(13);ForeColor=Color.White;Icon=owner.Icon;
     AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.None;
     StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;DoubleBuffered=true;KeyPreview=true;
@@ -127,6 +142,8 @@ namespace Vibeport {
      }
     };
     ActiveControl=tabs[0];
+    measured=owner.launchTimes;
+    if(measured!=null)measured.ConnectionMeasured+=RefreshReadyTime;
    }
    internal void SelectTab(int index){
     if(index==current)return;
@@ -137,9 +154,9 @@ namespace Vibeport {
     }
     reader.Visible=index!=0;
     reader.AccessibleName=titles[index];
-    reader.Text=index==0?"":index==1?ReadNotice("CHANGELOG.md"):index==2?ReadNotice("LICENSE"):
+    if(documents[index]==null)documents[index]=index==0?"":index==1?ReadNotice("CHANGELOG.md"):index==2?ReadNotice("LICENSE"):
      index==3?ReadNotice("THIRD-PARTY.md")+"\r\n\r\n"+ReadNotice("LICENSE-windivert.txt"):ReadNotice("PRIVACY.md");
-    reader.Select(0,0);reader.ScrollToCaret();Invalidate();
+    reader.Text=documents[index];reader.Select(0,0);reader.ScrollToCaret();Invalidate();
    }
    void LineText(Graphics g,string text,int x,int y,int w,int color,bool bold=false){
     TextRenderer.DrawText(g,text,bold?strong:normal,new Rectangle(S(x),S(y),S(w),S(28)),Art.Gray(color),
@@ -164,13 +181,17 @@ namespace Vibeport {
     string[] keys={"F1","Ctrl + ,","Ctrl + U","Ctrl + Q","Tab / Shift + Tab","Enter / Space","Esc"};
     string[] actions=en?new[]{"About","Settings","Check updates","Quit","Move focus","Select","Back"}:
      new[]{"Hakkında","Ayarlar","Güncelleme kontrolü","Tamamen çık","Odak değiştir","Seç","Geri"};
+    if(startup!=null){
+     using(var separator=new Pen(Art.Gray(49)))g.DrawLine(separator,S(55),S(441),S(665),S(441));
+     for(int i=0;i<startup.Length;i++)LineText(g,startup[i],52+i*210,450,208,176);
+    }
     for(int i=0;i<keys.Length;i++){
-     int x=i<4?53:373,y=328+(i%4)*36;
+     int x=i<4?53:373,y=318+(i%4)*30;
      LineText(g,keys[i],x,y,i<4?100:155,242);LineText(g,actions[i],x+(i<4?103:157),y,i<4?208:145,181);
     }
    }
    protected override void Dispose(bool disposing){
-    if(disposing&&!IsDisposed){badge.Dispose();normal.Dispose();strong.Dispose();}
+    if(disposing&&!IsDisposed){if(measured!=null)measured.ConnectionMeasured-=RefreshReadyTime;badge.Dispose();normal.Dispose();strong.Dispose();}
     base.Dispose(disposing);
    }
   }

@@ -10,35 +10,33 @@ namespace Vibeport {
    if(exiting||preview||!Enabled)return;
    if(mini!=null&&!mini.IsDisposed){mini.Close();return;}
    if(notice!=null&&!notice.IsDisposed)notice.Close();
-   mini=new MiniPanel(this);
-   mini.Show();mini.Activate();
+   var panel=new MiniPanel(this);
+   mini=panel;
+   panel.Disposed+=delegate(object sender,EventArgs args){if(ReferenceEquals(mini,sender))mini=null;};
+   try{panel.Show();if(!panel.IsDisposed)panel.Activate();}
+   catch{panel.Dispose();throw;}
   }
   sealed class PanelAction:Button {
    bool hover,pressed;
-   Timer fade;
    int level;
    void Highlight(bool inside){
     hover=inside;
     var panel=FindForm() as MiniPanel;
     if(panel==null||!panel.AnimateHover||!Visible||!Enabled){
-     if(fade!=null)fade.Stop();level=inside?8:0;Invalidate();return;
+     level=inside?8:0;Invalidate();return;
     }
-    if(fade==null){
-     fade=new Timer{Interval=16};
-     fade.Tick+=delegate{
-      level+=hover?1:-1;
-      if(level<=0||level>=8)fade.Stop();
-      Invalidate();
-     };
-    }
-    fade.Enabled=level!=(inside?8:0);
+    if(level!=(inside?8:0))panel.StartFade();
+   }
+   internal bool Step(){
+    int target=hover?8:0;
+    if(level==target||!Visible||IsDisposed)return false;
+    level+=hover?1:-1;
+    Invalidate();
+    return level!=target;
    }
    protected override void OnVisibleChanged(EventArgs e){
     base.OnVisibleChanged(e);
-    if(!Visible){if(fade!=null)fade.Stop();hover=pressed=false;level=0;}
-   }
-   protected override void Dispose(bool disposing){
-    if(disposing&&fade!=null){fade.Dispose();fade=null;}base.Dispose(disposing);
+    if(!Visible){hover=pressed=false;level=0;}
    }
    internal bool primary;
    internal PanelAction(){DoubleBuffered=true;SetStyle(ControlStyles.ResizeRedraw,true);}
@@ -72,6 +70,22 @@ namespace Vibeport {
   internal sealed class MiniPanel:Form {
    readonly MainWindow app;
    internal bool AnimateHover{get{return app.Moving;}}
+   Timer fade;
+   internal void StartFade(){
+    if(!Visible||Disposing||IsDisposed)return;
+    if(fade==null){
+     fade=new Timer{Interval=16};
+     fade.Tick+=delegate{
+      bool moving=false;
+      if(Visible)for(int i=0;i<Controls.Count;i++){
+       var button=Controls[i] as PanelAction;
+       if(button!=null)moving|=button.Step();
+      }
+      if(!moving)fade.Stop();
+     };
+    }
+    fade.Start();
+   }
    readonly Timer clock=new Timer{Interval=1000};
    readonly Label status,elapsed;
    readonly Button power;
@@ -104,7 +118,11 @@ namespace Vibeport {
     clock.Tick+=delegate{elapsed.Text=app.Duration();};
     Deactivate+=delegate{if(!app.preview&&!Disposing&&!IsDisposed)Close();};
     KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)Close();};
-    VisibleChanged+=delegate{if(!Disposing&&!IsDisposed)clock.Enabled=Visible&&app.On;};
+    VisibleChanged+=delegate{
+     if(Disposing||IsDisposed)return;
+     if(!Visible&&fade!=null)fade.Stop();
+     clock.Enabled=Visible&&app.On;
+    };
     Sync();
    }
    void Open(bool settings){Close();app.ShowApp();app.Page(settings);}
@@ -124,7 +142,7 @@ namespace Vibeport {
     }
    }
    protected override void Dispose(bool disposing){
-    if(disposing&&!IsDisposed){clock.Stop();clock.Dispose();regular.Dispose();strong.Dispose();}
+    if(disposing&&!IsDisposed){if(fade!=null)fade.Dispose();clock.Stop();clock.Dispose();regular.Dispose();strong.Dispose();}
     base.Dispose(disposing);
    }
   }

@@ -23,18 +23,24 @@ namespace Vibeport {
         const int W=900,H=682;
         float zoom=1, page, target, glow, press, entrance;
         int hot=-1,down=-1,focus=-1;
-        bool keyboard,motion;
+        bool keyboard;
+        bool? motion;
         long timestamp;
         readonly float[] toggles=new float[8];
         readonly List<KeyValuePair<int,RectangleF>> hits=new List<KeyValuePair<int,RectangleF>>();
-        readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
+        readonly Dictionary<FontKey,Font> fonts=new Dictionary<FontKey,Font>();
         Bitmap waves,knot,stillKnot;
         float stillSize,stillAngle,stillZoom;
         void DropStill(){
             if(stillKnot!=null){stillKnot.Dispose();stillKnot=null;}
         }
-        readonly StringFormat leftFormat=new StringFormat{Alignment=StringAlignment.Near,LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap};
-        readonly StringFormat centerFormat=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap};
+        StringFormat leftFormat,centerFormat;
+        StringFormat TextFormat(bool center){
+            if(leftFormat==null)leftFormat=new StringFormat{Alignment=StringAlignment.Near,LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap};
+            if(!center)return leftFormat;
+            if(centerFormat==null)centerFormat=new StringFormat(leftFormat){Alignment=StringAlignment.Center};
+            return centerFormat;
+        }
         readonly float[] over=new float[25],stones=new float[8];
         string mock="";
         double strike=-20,completed=-20,sceneTime=1.2;
@@ -43,7 +49,11 @@ namespace Vibeport {
         bool On {get{return engine!=null || mock=="active" || mock=="joining";}}
         bool Testing {get{return checking || mock=="joining";}}
         bool Ready {get{return On && !Testing && settle==0 && (report!=null?report.All:mock=="active");}}
-        bool Moving {get{return motion && opts[6] && !Light;}}
+        bool Moving {get{
+            if(!opts[6]||Light)return false;
+            if(!motion.HasValue)motion=Animations();
+            return motion.Value;
+        }} 
         double Clock {get{return preview?sceneTime:Moving?time.Elapsed.TotalSeconds:1.2;}}
         float Hover(int id){return over[id];}
         bool Verified(int index){
@@ -67,8 +77,8 @@ namespace Vibeport {
             FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
             DoubleBuffered=true;KeyPreview=true;
             Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            PlaceWindow();
-            motion=Animations();entrance=preview?1:0;
+            if(!TrayLaunch(login,safe,opts[5]))PlaceWindow();
+            entrance=preview?1:0;
             for(int i=0;i<opts.Length;i++)toggles[i]=opts[i]?1:0;
             if(preview)EnsureArt();
             AccessibleName="vibeport bağlantı yöneticisi";
@@ -82,11 +92,23 @@ namespace Vibeport {
             if(waves!=null){waves.Dispose();waves=null;}
             if(knot!=null){knot.Dispose();knot=null;}
         }
+        SolidBrush textBrush;
+        void ClearFonts(){
+            if(textBrush!=null){textBrush.Dispose();textBrush=null;}
+            if(leftFormat!=null){leftFormat.Dispose();leftFormat=null;}
+            if(centerFormat!=null){centerFormat.Dispose();centerFormat=null;}
+            foreach(var f in fonts.Values)f.Dispose();
+            fonts.Clear();
+        }
+        void SuspendDrawing(){
+            frames.Stop();
+            DropArt();
+            hits.Clear();
+            // A modal editor may still be borrowing a cached font.
+            if(Enabled)ClearFonts();
+        }
         void ReleaseView(){
-            DropStill();leftFormat.Dispose();centerFormat.Dispose();
-            if(waves!=null)waves.Dispose();
-            if(knot!=null)knot.Dispose();
-            foreach(var f in fonts.Values)f.Dispose();fonts.Clear();
+            DropArt();ClearFonts();
         }
         internal Bitmap Preview(string mode,float scale){
             return Still(mode,scale,1.2,mode=="joining"?4:8,-1,1);
@@ -110,7 +132,7 @@ namespace Vibeport {
             return bmp;
         }
         void RefreshClock(){
-            if(page==1 || WindowState==FormWindowState.Minimized)return;
+            if(!Visible || exiting || page==1 || WindowState==FormWindowState.Minimized)return;
             if(page==0 && Ready && warning=="")Invalidate(ClockArea());
             else if(page==0 && !Testing && report!=null && !QuickRetry && !Ready)Invalidate(new Rectangle(0,(int)(576*zoom),Width,Height-(int)(576*zoom)));
             else Invalidate();
@@ -223,20 +245,34 @@ namespace Vibeport {
             }
             return base.ProcessCmdKey(ref msg,k);
         }
+        struct FontKey:IEquatable<FontKey>{
+            readonly string family;
+            readonly float signedSize;
+            internal FontKey(string name,float size,bool bold){family=name;signedSize=bold?-size:size;}
+            public bool Equals(FontKey key){return signedSize==key.signedSize&&family==key.family;}
+            public override bool Equals(object value){return value is FontKey&&Equals((FontKey)value);}
+            public override int GetHashCode(){return family.GetHashCode()^signedSize.GetHashCode();}
+        }
         Font Face(string name,float size,bool bold){
-            string id=name+size+bold;Font font;
+            var id=new FontKey(name,size,bold);Font font;
             if(!fonts.TryGetValue(id,out font)){
                 font=new Font(name,size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);fonts.Add(id,font);
             }
             return font;
         }
         void TextLine(Graphics g,string text,float x,float y,float w,float h,float size,int shade,bool center=false,bool bold=false,string family="Segoe UI"){
-            using(var brush=new SolidBrush(Art.Gray(shade)))g.DrawString(english && text!=host?Language.Translate(text):text,Face(family,size,bold),brush,new RectangleF(x,y,w,h),center?centerFormat:leftFormat);
+            if(textBrush==null)textBrush=new SolidBrush(Art.Gray(shade));
+            else textBrush.Color=Art.Gray(shade);
+            g.DrawString(english && text!=host?Language.Translate(text):text,Face(family,size,bold),textBrush,new RectangleF(x,y,w,h),TextFormat(center));
         }
         static void Fill(Graphics g,int shade,float x,float y,float w,float h){
             using(var b=new SolidBrush(Art.Gray(shade)))g.FillRectangle(b,x,y,w,h);
         }
+        protected override void OnPaintBackground(PaintEventArgs e){
+            if(preview||(!exiting&&Visible&&WindowState!=FormWindowState.Minimized))base.OnPaintBackground(e);
+        }
         protected override void OnPaint(PaintEventArgs e){
+            if(!preview&&(exiting||!Visible||WindowState==FormWindowState.Minimized))return;
             if(page==0 && Ready && e.ClipRectangle==ClockArea()){
                 var g=e.Graphics;
                 g.ScaleTransform(zoom,zoom);
@@ -411,9 +447,17 @@ namespace Vibeport {
             TextLine(g,stop?"Bağlantıyı kes":"Bağlan",-w/2,-29,w,56,18,ink,true,true,"Segoe UI Semibold");
             g.Restore(s);
         }
+        long displaySecond=-1;
+        string displayTime;
         string Duration(){
+            if(!On)return "00:00:00";
             var elapsed=preview?TimeSpan.FromSeconds(strike>=0?Math.Max(0,sceneTime-strike):4712):up.Elapsed;
-            return On?((int)elapsed.TotalHours).ToString("D2")+elapsed.ToString(@"\:mm\:ss"):"00:00:00";
+            long second=elapsed.Ticks/TimeSpan.TicksPerSecond;
+            if(second!=displaySecond){
+                displayTime=((int)elapsed.TotalHours).ToString("D2")+elapsed.ToString(@"\:mm\:ss");
+                displaySecond=second;
+            }
+            return displayTime;
         }
         void Footer(Graphics g){
             for(int i=0;i<3;i++){

@@ -159,15 +159,17 @@ namespace Vibeport {
         const string Key=@"Software\vibeport";
         internal static string Command(string path){return "\""+path+"\" --login";}
         internal static string Exe {get{return System.Windows.Forms.Application.ExecutablePath;}}
-        internal static void LoadOptions(string[] names,bool[] values){
+        internal static bool LoadOptions(string[] names,bool[] values){
             try{using(var key=Registry.CurrentUser.OpenSubKey(Key)){
-                if(key==null)return;
+                if(key==null)return false;
                 for(int i=0;i<names.Length;i++){
                     if(names[i]=="Startup")continue;
                     try{values[i]=Flag(key.GetValue(names[i]),values[i]);}
                     catch(IOException){}catch(UnauthorizedAccessException){}catch(System.Security.SecurityException){}
                 }
+                return Flag(key.GetValue("Welcomed"),false);
             }}catch(IOException){}catch(UnauthorizedAccessException){}catch(System.Security.SecurityException){}
+            return false;
         }
         internal static bool Read(string name,bool fallback) {
             try {using(var k=Registry.CurrentUser.OpenSubKey(Key))return k==null?fallback:Flag(k.GetValue(name),fallback);}

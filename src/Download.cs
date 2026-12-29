@@ -47,7 +47,7 @@ namespace Vibeport {
   internal static void VerifyDigest(Asset a,string expected,string actual){
    if(a==null||actual==null||!Regex.IsMatch(actual,@"\A[a-fA-F0-9]{64}\z")||
       !String.Equals(actual,expected,StringComparison.OrdinalIgnoreCase)||
-      (a.digest!=null&&!String.Equals(a.digest,"sha256:"+actual,StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException();
+      !String.Equals(a.digest,"sha256:"+actual,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException();
   }
   static string Fetch(Release r,Asset asset,Stream output,CancellationToken ct){
    Uri uri=new Uri("https://github.com/"+Repository+"/releases/download/"+r.tag_name+"/"+asset.name);
@@ -84,10 +84,11 @@ namespace Vibeport {
    throw new InvalidDataException();
   }
   internal static void VerifyLocal(Stream input,Asset asset,string expected){
-   if(input.Length!=asset.size||String.IsNullOrEmpty(asset.digest))throw new InvalidDataException();
+   if(input==null||!input.CanRead||!input.CanSeek||asset==null||input.Length!=asset.size||String.IsNullOrEmpty(asset.digest))throw new InvalidDataException();
+   input.Position=0;
    using(var sha=SHA256.Create())VerifyDigest(asset,expected,BitConverter.ToString(sha.ComputeHash(input)).Replace("-",""));
   }
-  internal static void StartUpdate(Release release,string directory,string expected,CancellationToken token){
+  internal static bool StartUpdate(Release release,string directory,string expected,CancellationToken token){
    var version=VersionOf(release);
    if(version<=Current||!ServiceHost.ClientMode)throw new InvalidDataException();
    string name=Package(release,true),path=Path.Combine(directory,name);
@@ -104,7 +105,9 @@ namespace Vibeport {
      if(process==null)throw new IOException();
      process.WaitForExit();
      if(process.ExitCode==1223)throw new OperationCanceledException();
+     if(process.ExitCode==3010)return true;
      if(process.ExitCode!=0)throw new IOException();
+     return false;
     }
    }
   }

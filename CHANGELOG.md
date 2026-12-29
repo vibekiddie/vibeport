@@ -1,5 +1,30 @@
 # Değişiklikler
 
+## 2.9.20
+
+- Kurucu, otomatik güncelleme tamamlanmadığında başarı bildirmez. Yeniden başlatma gerektiğinde sonuç kodu korunur.
+- Güncelleme denetimi, GitHub özetini hem paket hem de SHA256SUMS.txt için zorunlu tutar. Dosyanın tamamı doğrulanır.
+- Otomatik kontrolü kapatmak bekleyen zamanlayıcıyı ve devam eden otomatik sorguyu iptal eder.
+- İlk bağlantı süresi Hakkında penceresi açıkken güncellenir. Ekran ölçeği değiştiğinde kullanılmayan çizim kaynakları bırakılır.
+
+## 2.9.19
+
+- Tepsi menüsü ilk sağ tıklamada oluşturulur. Metin biçimleri ve sistem animasyonu tercihi ihtiyaç anında yüklenir.
+- Başlangıç tercihleri tek seferde okunur. İsteğe bağlı 30 saniyelik beklemeden sonra ayarlar yeniden kontrol edilir.
+- Otomatik güncelleme kontrolü 60 saniye ertelenir. Elle kontrol ve çıkış bekleyen işlemi iptal eder.
+- F1 → Genel bölümüne oturum, istemci ve ilk otomatik bağlantı süreleri eklendi.
+
+## 2.9.18
+
+- Gizlenen veya simge durumuna küçültülen ana pencere çizimi durdurur. Görseller, yazı tipleri ve metin fırçası gerektiğinde yeniden oluşturulur.
+- Mini düğmeleri tek animasyon zamanlayıcısını paylaşır. Mini ve bildirim kapanınca pencere referansları bırakılır.
+- Sayaç metni saniye değişince biçimlendirilir. Hakkında belgeleri pencere açıkken bir kez okunur. Karşılama tercihi diğer ayarlarla birlikte yüklenir.
+
+## 2.9.17
+
+- Windows ile başlatma artık önceki oturumdan kalan kayda bakarak güvenli başlangıç sorusu göstermez. İsteğe bağlı güvenli başlangıç için uygulama kapalıyken `vibeport.exe --safe` kullanılabilir.
+- Otomatik bağlantı pencerenin çizilmesini beklemez. Çakışma kontrolü arka planda çalışır ve motor hazır olduğunda ilk hizmet sınaması zamanlayıcıyı beklemeden başlar.
+
 ## 2.9.16
 
 - Bildirim kartı küçüldü. Kart hafifçe yukarı kayarak belirir, iki saniye görünür kalır ve yumuşakça kaybolur.

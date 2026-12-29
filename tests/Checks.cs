@@ -688,9 +688,9 @@ namespace Vibeport {
                     Assert(target(124,635)==9,"privacy and language entry");
                     Action<int> option=id=>act.Invoke(app,new object[]{id});
                     typeof(MainWindow).GetField("updating",flags).SetValue(app,true);
-                    typeof(MainWindow).GetMethod("FinishUpdate",flags).Invoke(app,new object[]{new Version(2,9,17)});
+                    typeof(MainWindow).GetMethod("FinishUpdate",flags).Invoke(app,new object[]{new Version(2,9,21)});
                     var updateText=typeof(MainWindow).GetMethod("UpdateText",flags);
-                    Assert(((string)updateText.Invoke(app,null)).Contains("2.9.17"),"notification shows release version rather than checking state");
+                    Assert(((string)updateText.Invoke(app,null)).Contains("2.9.21"),"notification shows release version rather than checking state");
                     typeof(MainWindow).GetField("latest",flags).SetValue(app,null);
                     var showNote=typeof(MainWindow).GetMethod("ShowNote",flags);
                     var note=typeof(MainWindow).GetField("maintenanceNote",flags);
@@ -735,14 +735,14 @@ namespace Vibeport {
                     muted.Record(0,Transport.Default,35,"TLS");
                     Assert(!muted.Report(new Counters(),0,0,0,0,0).Contains("test=1 "),"disabled diagnostics do not collect probe details");
                     Func<string,Version> parse=body=>Updates.Parse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(body)));
-                    const string release="{\"tag_name\":\"v2.9.17\",\"draft\":false,\"prerelease\":false}";
-                    Func<string,Version> tagVersion=tag=>parse(release.Replace("v2.9.17",tag));
+                    const string release="{\"tag_name\":\"v2.9.21\",\"draft\":false,\"prerelease\":false}";
+                    Func<string,Version> tagVersion=tag=>parse(release.Replace("v2.9.21",tag));
                     Assert(tagVersion("v2.7.2.3")>tagVersion("2.7.2.2"),"four-part update");
                     Assert(tagVersion("2.7.2")==tagVersion("v2.7.2.0"),"legacy tag with zero revision");
                     Assert(tagVersion("V2.7.2.10")>tagVersion("2.7.2.9"),"numeric revision order");
-                    Assert(tagVersion("v"+Updates.Current)==Updates.Current && Updates.Current==new Version(2,9,16,0),"installed revision");
+                    Assert(tagVersion("v"+Updates.Current)==Updates.Current && Updates.Current==new Version(2,9,20,0),"installed revision");
                     Assert(parse(release)>Updates.Current && tagVersion("2.7.2.3")<Updates.Current,"minor update and older revision");
-                    foreach(string bad in new[]{release.Replace("v2.9.17","v2.7.2.4.5"),release.Replace("v2.9.17","v2.7.2.4-beta"),release.Replace("false","true"),release.Replace("v2.9.17","../test"),release.Replace("v2.9.17","v2.9.17-beta")}){
+                    foreach(string bad in new[]{release.Replace("v2.9.21","v2.7.2.4.5"),release.Replace("v2.9.21","v2.7.2.4-beta"),release.Replace("false","true"),release.Replace("v2.9.21","../test"),release.Replace("v2.9.21","v2.9.21-beta")}){
                         bool rejected=false;try{parse(bad);}catch(InvalidDataException){rejected=true;}
                         Assert(rejected,"ignore unsafe or unstable tag");
                     }

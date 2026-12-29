@@ -42,12 +42,25 @@ namespace Vibeport {
         RegisteredWaitHandle wakeListener,exitListener;
         bool quitPending,pulsing;
         EventWaitHandle setupExit;
-        internal MainWindow(bool test=false,bool auto=false,EventWaitHandle wake=null,bool recovery=false) {
+        internal sealed class LaunchOptions {
+            internal readonly bool[] Data;
+            internal readonly bool Welcomed;
+            internal LaunchOptions(){
+                Data=new bool[transferKeys.Length];
+                DefaultOptions().CopyTo(Data,0);
+                Data[8]=SystemEnglish;
+                Welcomed=Preferences.LoadOptions(transferKeys,Data);
+            }
+        }
+        readonly bool welcomed;
+        internal LaunchTimes launchTimes {get;set;}
+        bool measureLogin;
+        internal MainWindow(bool test=false,bool auto=false,EventWaitHandle wake=null,bool recovery=false,LaunchOptions launch=null) {
             safe=recovery;preview=test;login=auto;
             if(!test){
-                english=SystemEnglish;
-                var initial=Values();
-                Preferences.LoadOptions(transferKeys,initial);
+                var snapshot=launch??new LaunchOptions();
+                var initial=snapshot.Data;
+                welcomed=snapshot.Welcomed;
                 Array.Copy(initial,opts,opts.Length);
                 opts[4]=login||Preferences.Startup;
                 english=initial[8];diagnostics=initial[9];autoUpdate=initial[10];
@@ -58,9 +71,11 @@ namespace Vibeport {
                 setupExit=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\vibeport.exit."+self.Id);
             noteTimer.Tick+=(s,e)=>ClearNote();
             if(test)return;
-            BuildMenu();
-            tray=new NotifyIcon{Icon=Icon,Text="vibeport",ContextMenuStrip=menu,Visible=true};
+            tray=new NotifyIcon{Icon=Icon,Text="vibeport"};
+            // NotifyIcon displays its native context menu on right-button release.
+            tray.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Right&&Enabled&&!exiting&&menu==null)BuildMenu();};
             tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)ShowMini();};
+            tray.Visible=true;
             NetworkChange.NetworkAddressChanged+=NetworkChanged;
             NetworkChange.NetworkAvailabilityChanged+=AvailabilityChanged;
             SystemEvents.PowerModeChanged+=Resumed;
@@ -74,13 +89,16 @@ namespace Vibeport {
                 if(wake!=null)wakeListener=ThreadPool.RegisterWaitForSingleObject(wake,(state,expired)=>{
                     try{BeginInvoke((Action)ShowApp);}catch(InvalidOperationException){}
                 },null,Timeout.Infinite,false);
+                measureLogin=login&&!safe;
+                if(launchTimes!=null)launchTimes.ClientStarted();
                 BeginSession();
                 Welcome();
             };
             if(TrayLaunch(login,safe,opts[5]))hiddenStart=start;
+            else if(login&&!safe)Load+=(s,e)=>start();
             else Shown+=(s,e)=>start();
-            VisibleChanged+=(s,e)=>{UpdateCadence();if(Visible)Animate();else if(!exiting){frames.Stop();DropArt();ClearNote();}};
-            Resize+=(s,e)=>{UpdateCadence();if(WindowState==FormWindowState.Minimized){frames.Stop();DropArt();if(opts[5])Hide();}else Animate();};
+            VisibleChanged+=(s,e)=>{UpdateCadence();if(Visible)Animate();else if(!exiting){SuspendDrawing();ClearNote();}};
+            Resize+=(s,e)=>{UpdateCadence();if(WindowState==FormWindowState.Minimized){SuspendDrawing();if(opts[5])Hide();}else Animate();};
         }
         internal static bool TrayLaunch(bool auto,bool recovery,bool background){return auto&&!recovery&&background;}
         Action hiddenStart;
@@ -105,10 +123,14 @@ namespace Vibeport {
             if(tray==null||exiting)return;
             UpdateCadence();
             if(quitPending&&!changing){quitPending=false;BeginInvoke((Action)Quit);return;}
-            toggle.Enabled=!changing;
-            toggle.Text=L(requested?"Bağlantıyı kes":"Bağlan");diagnose.Enabled=engine!=null && !checking && !changing && settle==0;
             string caption="vibeport · "+StateLabel();
-            if(tray.Text!=caption)trayStatus.Text=tray.Text=caption;
+            if(tray.Text!=caption)tray.Text=caption;
+            if(menu!=null){
+                toggle.Enabled=!changing;
+                toggle.Text=L(requested?"Bağlantıyı kes":"Bağlan");
+                diagnose.Enabled=engine!=null && !checking && !changing && settle==0;
+                if(trayStatus.Text!=caption)trayStatus.Text=caption;
+            }
             if(mini!=null&&!mini.IsDisposed)mini.Sync();
             Animate();
         }
@@ -133,7 +155,7 @@ namespace Vibeport {
                 if(exitListener!=null){exitListener.Unregister(null);exitListener=null;}
                 if(setupExit!=null){setupExit.Dispose();setupExit=null;}
                 if(mini!=null&&!mini.IsDisposed)mini.Dispose();
-                noteTimer.Dispose();frames.Stop();tick.Stop();lookupStop.Cancel();lookupStop.Dispose();
+                CancelStartupUpdate();noteTimer.Dispose();frames.Stop();tick.Stop();lookupStop.Cancel();lookupStop.Dispose();
                 if(!preview){
                     NetworkChange.NetworkAddressChanged-=NetworkChanged;
                     NetworkChange.NetworkAvailabilityChanged-=AvailabilityChanged;
@@ -187,6 +209,7 @@ namespace Vibeport {
         bool dnsActive;
         void Power(){
             if(changing || preview)return;
+            if(requested)measureLogin=false;
             announced=false;requested=!requested;warning="";retries=0;
             if(requested)StartEngine();
             else{Halt();UpdateTray();}
@@ -195,20 +218,22 @@ namespace Vibeport {
             if(changing || engine!=null || !requested || exiting)return;
             changing=true;
             try{
-                if(Preferences.RunningAny("goodbyedpi","winws","winws2")){
-                    requested=false;
-                    Warn("Başka bir ağ filtresi açık. Önce onu kapatıp yeniden dene.");return;
-                }
+                warning=Both("Bağlantı başlatılıyor…","Starting connection…");UpdateTray();
                 dnsActive=opts[0];
                 bool split=opts[1],encrypted=dnsActive,quic=opts[3],adapt=opts[2];
-                warning=Both("Bağlantı başlatılıyor…","Starting connection…");UpdateTray();
-                var started=await Task.Run(()=>new Engine(split,encrypted,quic,adapt));
-                if(exiting){started.Dispose();return;}
+                var started=await Task.Run(()=>Preferences.RunningAny("goodbyedpi","winws","winws2")
+                    ?null:new Engine(split,encrypted,quic,adapt));
+                if(exiting||quitPending){if(started!=null)started.Dispose();return;}
+                if(started==null){
+                    measureLogin=false;requested=false;
+                    Warn("Başka bir ağ filtresi açık. Önce onu kapatıp yeniden dene.");return;
+                }
                 engine=started;heartbeat=0;
                 if(dnsActive)Native.DnsFlushResolverCache();
-                warning="";up.Restart();delay=0;refresh=1;changed=false;
+                warning="";up.Restart();delay=0;refresh=0;changed=false;
             }catch(Exception e){Halt();if(!exiting)Retry(e.Message);}
             finally{changing=false;UpdateTray();}
+            if(!exiting&&!quitPending&&requested&&engine!=null&&!checking&&settle==0)ScheduleCheck();
         }
         void Warn(string s){
             warning=s;
@@ -217,7 +242,7 @@ namespace Vibeport {
         internal static int Backoff(int attempts){return Math.Min(60,3<<Math.Min(5,Math.Max(0,attempts)));}
         void Retry(string issue){
             if(opts[7] && requested && retries<5){delay=Backoff(retries++);Warn(issue+"  Tekrar denenecek.");}
-            else{requested=false;Warn(issue);}
+            else{measureLogin=false;requested=false;Warn(issue);}
         }
         async void Pulse(object sender,EventArgs e){
             if(pulsing||changing||!requested||exiting)return;
@@ -305,6 +330,7 @@ namespace Vibeport {
                     }
                     pending=null;checking=false;session=null;report=result;
                     if(result.All){
+                        if(measureLogin&&launchTimes!=null){launchTimes.Connected();measureLogin=false;}
                         if(up.IsRunning && (!Visible||WindowState==FormWindowState.Minimized) && (checkFailures>0||retries>0||!announced))
                             Notify(L("Bağlantı etkin"),1);
                         announced=true;retries=checkFailures=0;
@@ -331,7 +357,7 @@ namespace Vibeport {
                 }
                 opts[i]=on;
                 if(keyboard)Announce();
-                if(i==7 && !on && engine==null && requested){requested=false;delay=0;}
+                if(i==7 && !on && engine==null && requested){measureLogin=false;requested=false;delay=0;}
                 if(engine!=null && (i<4 || i==7)){
                     if(engine.Link!=null || i==0 || i==3){Halt();StartEngine();}
                     else{
@@ -353,6 +379,9 @@ namespace Vibeport {
         }
     }
     internal static class Program {
+        internal static bool ManualRecovery(string[] args){
+            return args.Length==1 && String.Equals(args[0],"--safe",StringComparison.OrdinalIgnoreCase);
+        }
         internal static int WaitLogin(WaitHandle stop,WaitHandle wake,int milliseconds){
             return WaitHandle.WaitAny(new[]{stop,wake},milliseconds);
         }
@@ -374,9 +403,11 @@ namespace Vibeport {
             }
             return;
 #else
+            var timings=new LaunchTimes();
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             try{
                 bool login=args.Length==1 && args[0]=="--login";
+                bool recover=ManualRecovery(args);
                 if(NotifyExisting(WakeName,login))return;
                 if(login && !Preferences.Startup)return;
                 if(!ServiceHost.ClientMode && !new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)){
@@ -384,7 +415,7 @@ namespace Vibeport {
                     using(var launcher=new Mutex(true,@"Local\vibeport.launch",out first)){
                         if(!first || NotifyExisting(WakeName,login))return;
                         try{
-                            using(var child=Process.Start(new ProcessStartInfo(Preferences.Exe,login?"--login":""){
+                            using(var child=Process.Start(new ProcessStartInfo(Preferences.Exe,login?"--login":recover?"--safe":""){
                                 UseShellExecute=true,Verb="runas",WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory})){
                                 if(child!=null)try{child.WaitForInputIdle(10000);}catch(InvalidOperationException){}
                             }
@@ -398,33 +429,31 @@ namespace Vibeport {
                 using(var global=new Mutex(true,@"Global\vibeport.desktop.1",out unique)){
                     if(!owner || !unique){NotifyExisting(WakeName,login);return;}
                     if(!legacyFree){
-                        if(!login)MainWindow.Prompt(null,Preferences.Read("English",MainWindow.SystemEnglish),"vibeport",Preferences.Read("English",MainWindow.SystemEnglish)?"An older client is running. Close it or run Setup repair.":"Eski istemci açık. Kapat veya kurulumdan Onar seçeneğini kullan.");
+                        if(!login){bool en=Preferences.Read("English",MainWindow.SystemEnglish);
+                            MainWindow.Prompt(null,en,"vibeport",en?"An older client is running. Close it or run Setup repair.":"Eski istemci açık. Kapat veya kurulumdan Onar seçeneğini kullan.");}
                         return;
                     }
                     using(var wake=new EventWaitHandle(false,EventResetMode.AutoReset,WakeName)){
-                    if(login && Preferences.Read("Delay",false)){
+                    var launch=new MainWindow.LaunchOptions();
+                    if(login && launch.Data[12]){
                         using(var proc=Process.GetCurrentProcess())
                         using(var stop=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\vibeport.exit."+proc.Id)){
                             int signal=WaitLogin(stop,wake,30000);
                             if(signal==0)return;
                             if(signal==1)login=false;
                             if(login&&!Preferences.Startup)return;
+                            launch=new MainWindow.LaunchOptions();
                         }
                     }
                     int threads,ports;ThreadPool.GetMinThreads(out threads,out ports);
                     if(!ServiceHost.ClientMode)ThreadPool.SetMinThreads(Math.Max(threads,64),ports);
                     ServicePointManager.SecurityProtocol=SecurityProtocolType.SystemDefault;
                     ServicePointManager.DefaultConnectionLimit=36;
-                    bool recover=false;
-                    if(Preferences.Read("SessionOpen",false)){
-                        bool en=Preferences.Read("English",MainWindow.SystemEnglish);
-                        recover=MainWindow.Prompt(null,en,en?"Safe start":"Güvenli başlangıç",en?"The last session ended unexpectedly. Start with motion, automatic connection and update checks disabled for this session?":"Önceki oturum beklenmedik şekilde kapandı. Bu oturumda hareket, otomatik bağlantı ve güncelleme sorgusu kapalı başlatılsın mı?",
-                            en?"Start safely":"Güvenli başlat");
-                    }
-                    try{Preferences.Save("SessionOpen",true);}catch{}
                     if(!ServiceHost.ClientMode)Engine.Prepare();
-                    using(var view=new MainWindow(false,login,wake,recover))Application.Run(view);
-                    try{Preferences.Save("SessionOpen",false);}catch{}
+                    using(var view=new MainWindow(false,login,wake,recover,launch)){
+                        view.launchTimes=timings;
+                        Application.Run(view);
+                    }
                     }
                 }
             }catch(Exception ex){MessageBox.Show(Preferences.Read("English",MainWindow.SystemEnglish)?Language.Translate(ex.Message):ex.Message,"vibeport",MessageBoxButtons.OK,MessageBoxIcon.Warning);}

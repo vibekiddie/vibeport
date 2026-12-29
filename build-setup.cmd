@@ -12,7 +12,7 @@ set "pack=%opts% /r:System.IO.Compression.dll /r:System.IO.Compression.FileSyste
 "%cc%" %pack% installer\*.cs src\WindowFit.cs || goto fail
 out\Pack.exe || goto fail
 set "payload=/resource:out\vibeport.msi,payload /resource:out\files.sha256,checks"
-"%cc%" %opts% %payload% /target:winexe /win32manifest:src\vibeport.manifest /out:out\vibeport-2.9.16-Setup.exe installer\Setup.cs installer\Trust.cs installer\Theme.cs src\WindowFit.cs || goto fail
+"%cc%" %opts% %payload% /target:winexe /win32manifest:src\vibeport.manifest /out:out\vibeport-2.9.20-Setup.exe installer\Setup.cs installer\Trust.cs installer\Theme.cs src\WindowFit.cs || goto fail
 "%cc%" %pack% %payload% installer\*.cs src\WindowFit.cs || goto fail
 out\Pack.exe verify || goto fail
 popd

@@ -10,7 +10,7 @@ namespace Vibeport {
   }
   internal static bool NeedsWelcome(bool login,bool safe,bool seen){return !login&&!safe&&!seen;}
   void Welcome(){
-   if(preview||exiting||!NeedsWelcome(login,safe,Preferences.Read("Welcomed",false)))return;
+   if(preview||exiting||!NeedsWelcome(login,safe,welcomed))return;
    using(var card=new MessageCard(this,english,true,"","",null)){
     bool enabled=menu!=null&&menu.Enabled;
     if(enabled)menu.Enabled=false;

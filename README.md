@@ -11,9 +11,11 @@ DNS, TLS ve hizmet yanıtlarını tek ekranda kontrol et.</p>
 <a href="#english">English</a>
 </p>
 
-## vibeport 2.9.16
+## vibeport 2.9.20
 
-> **Kaynak kodu önizlemesi** · Bu depoda WinDivert.dll, WinDivert64.sys ve kurulum paketleri bulunmaz. Arayüz derlenebilir. Ağ işlevleri, sürücüye bağlı testler ve paketleme için doğrulanmış bileşenler gerekir.
+> Bu depo yalnızca kaynak kodunu içerir. WinDivert.dll ve WinDivert64.sys depoya dahil edilmedi. Windows iş akışı istemciyi derler. Sürücüye bağlı testler ve kurulum paketlemesi için doğrulanmış bileşenler gerekir.
+
+> **Dağıtım beklemede.** Önceki kurucudaki antivirüs bulguları ve sürücünün derleme kaynağı henüz açıklığa kavuşmadı. Bu çalışma kopyası genel dağıtım için onaylanmadı.
 
 **Windows 10 ve 11 x64**　 /　 **.NET Framework 4.8**　 /　 **Türkçe ve İngilizce**
 
@@ -66,10 +68,10 @@ Setup, yönetici onayıyla **vibeport Network** Windows hizmetini kurar. Kurulu 
 
 Kurulum ve kaldırma ekranlarında **EN / TR** ile dil seçebilirsin. Tepsi menüsünden Ayarlar ve Hakkında ekranlarına ulaşabilirsin. Kurulu sürümü güncellerken doğrulama hatasında Windows Installer geri alma işlemini başlatır.
 
-**Dosya sürümü 2.9.16** · İlk kurulumda **Kur**, aynı sürümde **Onar** görünür. Kurulu sürüm daha yeniyse bu paket üzerine yazmaz. Daha eski bir sürüm kuruluysa bu paketin Setup dosyasında **Güncelle** seçeneğini kullan. Dosya sürümünü Windows’ta Özellikler → Ayrıntılar bölümünden kontrol edebilirsin.
+**Dosya sürümü 2.9.20** · İlk kurulumda **Kur**, aynı sürümde **Onar** görünür. Kurulu sürüm daha yeniyse bu paket üzerine yazmaz. Daha eski bir sürüm kuruluysa bu paketin Setup dosyasında **Güncelle** seçeneğini kullan. Dosya sürümünü Windows’ta Özellikler → Ayrıntılar bölümünden kontrol edebilirsin.
 
 1. [Kurulum kılavuzundan](KULLANIM.md#kurulum) sana uygun paketi seç. İndirilen dosyanın SHA-256 değerini güvenilir yayın kaydıyla karşılaştır.
-2. **Kurulum** için `vibeport-2.9.16-Setup.exe` dosyasını aç ve **Kur** düğmesine bas. **Taşınabilir** kullanım için `vibeport-2.9.16-Portable.zip` içeriğini ayrı klasöre çıkar.
+2. **Kurulum** için `vibeport-2.9.20-Setup.exe` dosyasını aç ve **Kur** düğmesine bas. **Taşınabilir** kullanım için `vibeport-2.9.20-Portable.zip` içeriğini ayrı klasöre çıkar.
 3. Diğer ağ filtrelerini kapat. Kurulum bitince uygulama otomatik açılır. Sonraki açılışlarda Başlat menüsünü kullan. Taşınabilir pakette çıkardığın klasörden **vibeport.exe** dosyasını çalıştır. Uygulama ve kurulum dosyası imzasızdır. Yalnızca güvendiğin kaynağa yönetici izni ver.
 4. **Bağlan** düğmesine bir kez bas ve sonucu bekle.
 
@@ -133,9 +135,9 @@ vibeport, WinDivert aracılığıyla belirli HTTP, TLS ve DNS trafiğini işler.
 
 ## English
 
-Run **vibeport-2.9.16-Setup.exe** and choose **Kur** or extract the verified **Portable ZIP** into its own folder. Quit other network filters. Launch **vibeport.exe** only if you trust its origin. The app and DLL are unsigned and the driver requires administrator approval. Choose **Ayarlar → Dil ve gizlilik → Türkçe / EN** to switch to English.
+Run **vibeport-2.9.20-Setup.exe** and choose **Kur** or extract the verified **Portable ZIP** into its own folder. Quit other network filters. Launch **vibeport.exe** only if you trust its origin. The app and DLL are unsigned and the driver requires administrator approval. Choose **Ayarlar → Dil ve gizlilik → Türkçe / EN** to switch to English.
 
-Left-click the tray icon for Mini. Choose Settings → More options for quiet mode, delayed startup, lite mode and preference backups. After an unexpected exit you can skip auto-connect, startup update checks and motion for one session.
+Left-click the tray icon for Mini. Choose Settings → More options for quiet mode, delayed startup, lite mode and preference backups. Launch with `--safe` to skip auto-connect, startup update checks and motion for one session.
 
 Select **Connect** and wait for the result. Click the TLS reading to test again. **8/8** covers eight service checks, not end-to-end application sessions. Closing the window normally keeps the app in the tray. Choose **Settings → Quit** to stop it. Diagnostics and startup update checks are optional and disabled initially. Press F1 for licenses and keyboard shortcuts. Ctrl+U checks releases. Choose Update now to verify and install. Windows may request elevation. Portable packages remain manual. See [Privacy](PRIVACY.md).
 

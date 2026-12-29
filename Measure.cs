@@ -22,7 +22,7 @@ namespace Vibeport {
  using(var g=Graphics.FromImage(screen)){
  var flags=BindingFlags.NonPublic|BindingFlags.Instance;
  var paint=typeof(MainWindow).GetMethod("OnPaint",flags);
- foreach(var clip in new[]{new Rectangle(0,0,900,682),new Rectangle(289,80,322,491),new Rectangle(686,628,180,36)}){
+ foreach(var clip in new[]{new Rectangle(0,0,900,682),new Rectangle(289,80,322,491),new Rectangle(686,614,180,36)}){
  var e=new PaintEventArgs(g,clip);
  g.SetClip(clip);
  sw.Restart();

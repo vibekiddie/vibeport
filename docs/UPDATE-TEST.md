@@ -1,11 +1,11 @@
 # GitHub güncelleme kontrolü
 
-[Son kararlı yayın](https://github.com/vibekiddie/vibeport/releases/latest) için **Actions → Verify latest public update → Run workflow** yolunu kullan. Aynı kontrol Windows üzerinde `tools\check-release.cmd` ile çalışır. GitHub’da yayın yapıldığında iş akışı ayrıca tetiklenir.
+[Son kararlı yayın](https://github.com/vibekiddie/vibeport/releases/latest) için **Actions → Verify latest public update → Run workflow** yolunu kullan. Aynı kontrol Windows üzerinde `tools\check-release.cmd` ile çalışır. GitHub’da kararlı yayın yapıldığında iş akışı ayrıca tetiklenir.
 
 Kontrol, uygulamanın kendi sürüm okuyucusunu ve indirme kodunu kullanır. Test programının sürümü 0.0.0.0 olduğundan son yayını yeniden indirebilir. Kurucuyu çalıştırmaz. Herkese açık kararlı bir yayın ve GitHub erişimi gerektirir. Taslaklar ve ön sürümler son kararlı yayın sayılmaz.
 
 1. Etiketin sürümü ile Setup dosyasının sürümünü karşılaştırır.
-2. Setup ve Portable dosyalarının boyutlarını ve özetlerini GitHub verisi ve SHA256SUMS.txt ile karşılaştırır. Test iki paket için de GitHub özeti ister.
+2. Setup ve Portable dosyalarının boyutlarını ve özetlerini GitHub verisi ve SHA256SUMS.txt ile karşılaştırır. Test iki paketin ve SHA256SUMS.txt dosyasının GitHub özetini ister. Çevrimdışı kontrol için proje kökünden `tools\check-release.cmd out out\release.json` çalıştır. JSON dosyasında yayın etiketi, taslak ve ön sürüm bilgileri ile üç dosyanın adı, boyutu ve SHA-256 özeti bulunmalıdır. Yerel verilerle yapılan bu test gerçek bir GitHub yayınının kaynağını doğrulamaz.
 3. Sonuçta iki **Verified** satırı ve sıfır çıkış kodu beklenir.
 
 ## Canlı kurulum sınaması

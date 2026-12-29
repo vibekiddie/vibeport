@@ -13,9 +13,23 @@ namespace Vibeport {
   bool Light {get{return lite||safe;}}
   void BeginSession(){
    if(login&&!safe){if(!requested)Power();}else Animate();
-   if(autoUpdate&&!safe&&!exiting)BeginInvoke((Action)delegate{
-    if(!exiting&&autoUpdate)CheckUpdates(true);
-   });
+   ScheduleStartupUpdate();
+  }
+  Timer startupUpdate;
+  void CancelStartupUpdate(){
+   if(startupUpdate==null)return;
+   startupUpdate.Stop();startupUpdate.Dispose();startupUpdate=null;
+  }
+  void ScheduleStartupUpdate(){
+   if(!autoUpdate||safe||exiting||startupUpdate!=null)return;
+   startupUpdate=new Timer{Interval=60000};
+   startupUpdate.Tick+=StartupUpdateDue;
+   startupUpdate.Start();
+  }
+  void StartupUpdateDue(object sender,EventArgs e){
+   if(sender!=startupUpdate)return;
+   CancelStartupUpdate();
+   if(!exiting&&autoUpdate&&!safe)CheckUpdates(true);
   }
   static class Schema {
    internal static readonly string[] Names=keys.Concat(new[]{"English","Diagnostics","Updates","Quiet","Delay","Lite"}).ToArray();
@@ -84,7 +98,7 @@ namespace Vibeport {
    if(reconnect)Halt();
    if(reset){host=Health.DefaultHost;warning="";retries=0;}
    Array.Copy(after,opts,8);
-   english=after[8];diagnostics=after[9];autoUpdate=after[10];quiet=after[11];delayed=after[12];lite=after[13];
+   english=after[8];diagnostics=after[9];autoUpdate=after[10];if(!autoUpdate)StopAutoUpdates();quiet=after[11];delayed=after[12];lite=after[13];
    if(!diagnostics){
     if(session!=null&&session.Services!=null)session.Services.Log.Enabled=false;
     if(services!=null)services.Log.Enabled=false;

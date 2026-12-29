@@ -8,6 +8,8 @@ namespace Vibeport {
  internal static class ReleaseChecks {
   static bool Invalid(Action action){try{action();return false;}catch(InvalidDataException){return true;}}
   internal static void Run(Action<bool,string> check){
+   check(!Program.ManualRecovery(new[]{"--login"})&&!Program.ManualRecovery(new string[0]),"login and normal launch never prompt for recovery");
+   check(Program.ManualRecovery(new[]{"--safe"})&&!Program.ManualRecovery(new[]{"--login","--safe"}),"explicit safe mode only");
    check(MainWindow.Cadence(true,true,false,false)==10000,"slow stable hidden timer");
    check(MainWindow.Cadence(false,true,false,false)==1000&&MainWindow.Cadence(true,false,false,false)==1000&&MainWindow.Cadence(true,true,true,false)==1000&&MainWindow.Cadence(true,true,false,true)==1000,"fast foreground and pending work");
    string channel="vibeport.idle."+Guid.NewGuid().ToString("N");
@@ -61,7 +63,7 @@ namespace Vibeport {
    check(!ServiceHost.UseService(true,false,false,true),"portable login copy");
    check(ServiceHost.UseService(true,true,false,true)&&ServiceHost.UseService(true,false,true,true),"installed takes precedence over old task");
    check(ServiceHost.UseService(true,false,false,false),"unknown Program Files copy stays unprivileged");
-   check(Updates.VersionOf(new Updates.Release{tag_name="v2.9.16"})>Updates.VersionOf(new Updates.Release{tag_name="v2.9.9.99"}),"two digit patch order");
+   check(Updates.VersionOf(new Updates.Release{tag_name="v2.9.20"})>Updates.VersionOf(new Updates.Release{tag_name="v2.9.9.99"}),"two digit patch order");
    check(Invalid(()=>Updates.VersionOf(new Updates.Release{tag_name="v2.9.99999"}))&&Invalid(()=>Updates.VersionOf(new Updates.Release{tag_name="v3.0.0",draft=true})),"unusable release version");
    check(MainWindow.EncodeSettings(MainWindow.DecodeSettings(saved.Replace("\n","\r\n")))==saved,"preference backup round trip");
    check(Invalid(()=>MainWindow.DecodeSettings(saved.Replace("Lite=1","Lite=2")))&&Invalid(()=>MainWindow.DecodeSettings(saved+"\nUnknown=1"))&&Invalid(()=>MainWindow.DecodeSettings(new string('a',2049))),"invalid backup rejected");
@@ -77,9 +79,9 @@ namespace Vibeport {
    var defaults=MainWindow.DefaultOptions(); defaults[0]=false;
    check(MainWindow.DefaultOptions()[0]&&!defaults[4],"isolated defaults");
    check(ServiceHost.ValidCommand(6)&&!ServiceHost.ValidCommand(-1)&&!ServiceHost.ValidCommand(7),"heartbeat and command bounds");
-   var rel=new Updates.Release{tag_name="v2.9.17.2"};
+   var rel=new Updates.Release{tag_name="v2.9.21.2"};
    string name=Updates.Package(rel,true),hash=new string('a',64),line=hash+"  "+name;
-   check(name=="vibeport-2.9.17.2-Setup.exe"&&Updates.Package(rel,false)=="vibeport-2.9.17.2-Portable.zip","package names");
+   check(name=="vibeport-2.9.21.2-Setup.exe"&&Updates.Package(rel,false)=="vibeport-2.9.21.2-Portable.zip","package names");
    var asset=new Updates.Asset{name=name,size=41,digest="sha256:"+hash};
    rel.assets=new[]{asset};
    check(Updates.Find(rel,name,41)==asset&&Invalid(()=>Updates.Find(rel,name,40)),"asset size limit");
@@ -87,6 +89,12 @@ namespace Vibeport {
    check(Invalid(()=>Updates.Find(rel,name,42)),"duplicate asset");
    check(Updates.ReferenceHash(line,name)==hash&&Invalid(()=>Updates.ReferenceHash(line+"\n"+line,name))&&Invalid(()=>Updates.ReferenceHash(line+"x",name)),"exact checksum entry");
    Updates.VerifyDigest(asset,hash,hash.ToUpperInvariant());
+   check(Invalid(()=>Updates.VerifyDigest(new Updates.Asset(),hash,hash)),"missing release digest rejected even with matching manifest");
+   using(var seekedStream=new MemoryStream(new byte[]{1})){
+    seekedStream.Position=1;
+    const string empty="E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855";
+    check(Invalid(()=>Updates.VerifyLocal(seekedStream,new Updates.Asset{size=1,digest="sha256:"+empty},empty)),"full stream verified after seek");
+   }
    string emptyHash="E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855";
    var sample=new Updates.Asset{digest="sha256:"+emptyHash,size=0};
    using(var sampleStream=new MemoryStream()){
@@ -106,7 +114,7 @@ namespace Vibeport {
     check(!Updates.DownloadHost(new Uri(url)),"reject "+url);
    check(MainWindow.NeedsWelcome(false,false,false),"welcome on normal launch");
    check(!MainWindow.NeedsWelcome(true,false,false)&&!MainWindow.NeedsWelcome(false,true,false)&&!MainWindow.NeedsWelcome(false,false,true),"skip login, recovery and repeat");
-   check(MainWindow.CompareRelease(new Version(2,9,16,0),new Version(2,9,16,1))=="2.9.16   →   2.9.16.1","release comparison");
+   check(MainWindow.CompareRelease(new Version(2,9,20,0),new Version(2,9,20,1))=="2.9.20   →   2.9.20.1","release comparison");
    using(var a=new MainWindow(true)){
     using(var card=new MainWindow.MessageCard(a,true,false,"Confirm","Continue?","Reset")){
      check(card.ActiveControl==card.CancelButton&&card.AcceptButton==null,"confirmation defaults to cancel");
@@ -122,6 +130,53 @@ namespace Vibeport {
     var handle=a.Handle;
     var flags=BindingFlags.Instance|BindingFlags.NonPublic;
     var t=a.GetType();
+    check(t.GetField("menu",flags).GetValue(a)==null,"tray menu deferred");
+    using(var fresh=new MainWindow(true)){
+     check(t.GetField("leftFormat",flags).GetValue(fresh)==null&&t.GetField("centerFormat",flags).GetValue(fresh)==null,"text formats deferred");
+     var schedule=t.GetMethod("ScheduleStartupUpdate",flags);
+     var scheduled=t.GetField("startupUpdate",flags);
+     schedule.Invoke(fresh,null);
+     check(scheduled.GetValue(fresh)==null,"automatic check off by default");
+     t.GetField("autoUpdate",flags).SetValue(fresh,true);
+     t.GetField("safe",flags).SetValue(fresh,true);
+     schedule.Invoke(fresh,null);
+     check(scheduled.GetValue(fresh)==null,"no startup update in safe mode");
+     t.GetField("safe",flags).SetValue(fresh,false);
+     schedule.Invoke(fresh,null);
+     var deferred=(Timer)scheduled.GetValue(fresh);
+     schedule.Invoke(fresh,null);
+     check(deferred.Enabled&&deferred.Interval==60000&&scheduled.GetValue(fresh)==deferred,"one minute single update timer");
+     t.GetMethod("CheckUpdates",flags).Invoke(fresh,new object[]{false});
+     check(scheduled.GetValue(fresh)==null&&!deferred.Enabled,"manual update cancels queued check");
+     schedule.Invoke(fresh,null);
+     t.GetMethod("StartupUpdateDue",flags).Invoke(fresh,new object[]{scheduled.GetValue(fresh),EventArgs.Empty});
+     check(scheduled.GetValue(fresh)==null,"startup update fires once");
+     using(var request=new System.Threading.CancellationTokenSource()){
+      var activeRequest=t.GetField("automaticLookup",flags);
+      activeRequest.SetValue(fresh,request);
+      t.GetMethod("Option",flags).Invoke(fresh,new object[]{20});
+      check(request.IsCancellationRequested,"turning off automatic updates cancels current automatic request");
+      activeRequest.SetValue(fresh,null);
+     }
+    }
+    var times=new LaunchTimes();
+    check(LaunchTimes.SinceLogon(50000,10000)==4&&LaunchTimes.SinceLogon(1,2)==-1&&LaunchTimes.SinceLogon(1,0)==-1,"session delay and invalid clocks");
+    times.Connected();
+    check(times.ReadyMs==-1&&LaunchTimes.Format(-1)=="—","unknown startup measurements");
+    times.ClientStarted();times.Connected();
+    var firstReady=times.ReadyMs;
+    times.Connected();
+    check(firstReady>=0&&times.ReadyMs==firstReady,"initial connection time retained");
+    var live=new LaunchTimes();
+    live.ClientStarted();a.launchTimes=live;
+    using(var panel=new MainWindow.AboutPanel(a)){
+     var startup=(string[])panel.GetType().GetField("startup",flags).GetValue(panel);
+     check(startup[2].EndsWith("—"),"first connection pending in open About");
+     live.Connected();
+     check(startup[2].EndsWith(LaunchTimes.Format(live.ReadyMs)),"open About updates on connection");
+    }
+    check(typeof(LaunchTimes).GetField("ConnectionMeasured",flags).GetValue(live)==null,"About unsubscribes on close");
+    a.launchTimes=times;
     using(var info=new MainWindow.AboutPanel(a)){
      check(info.FormBorderStyle==FormBorderStyle.None&&info.CancelButton!=null,"themed about and close");
      for(int i=1;i<=4;i++){
@@ -144,6 +199,8 @@ namespace Vibeport {
     }
     t.GetMethod("BuildMenu",flags).Invoke(a,null);
     var menu=(ContextMenuStrip)t.GetField("menu",flags).GetValue(a);
+    t.GetMethod("BuildMenu",flags).Invoke(a,null);
+    check(t.GetField("menu",flags).GetValue(a)==menu&&menu.Items.Count==10,"reuse tray menu");
     t.GetField("english",flags).SetValue(a,true);
     t.GetMethod("SetLabels",flags).Invoke(a,null);
     check(menu.Items.Count==10&&menu.Items[6].Text=="Settings"&&menu.Items[7].Text=="About","tray shortcuts and language");
@@ -151,6 +208,7 @@ namespace Vibeport {
     check(Notice.HoldMs==2000&&Notice.Ease(0)==0&&Notice.Ease(1)==1&&Notice.Ease(.5)>.5,"notification duration and easing");
     using(var card=new Notice(()=>{})){
      card.Present("vibeport",true,1);
+     check(!((Timer)typeof(Notice).GetField("timer",flags).GetValue(card)).Enabled,"hidden notification timer stopped");
      int shortHeight=card.Height;
      card.Present(new string('w',140),true,2);
      check(card.Height>=shortHeight&&card.Height<=Screen.FromPoint(Cursor.Position).WorkingArea.Height,"long notification fits");
@@ -161,7 +219,16 @@ namespace Vibeport {
      check(mini.Region==null,"square Mini");
      check(mini.Controls.Count==6&&!mini.Visible,"mini controls");
      mini.Sync();
+     check(!((Timer)mini.GetType().GetField("clock",flags).GetValue(mini)).Enabled,"hidden Mini clock stopped");
+     check(mini.GetType().GetField("fade",flags).GetValue(mini)==null,"Mini hover timer lazy");
     }
+    using(a.Preview("active",1)){}
+    var cache=(System.Collections.IDictionary)t.GetField("fonts",flags).GetValue(a);
+    check(cache.Count>0,"paint warms font cache");
+    t.GetMethod("SuspendDrawing",flags).Invoke(a,null);
+    t.GetMethod("SuspendDrawing",flags).Invoke(a,null);
+    check(cache.Count==0&&t.GetField("textBrush",flags).GetValue(a)==null&&t.GetField("stillKnot",flags).GetValue(a)==null,"suspend releases drawing resources twice");
+    using(a.Preview("active",1))check(cache.Count>0,"restore repopulates drawing resources");
     t.GetMethod("DropArt",flags).Invoke(a,null);
     check(t.GetField("waves",flags).GetValue(a)==null&&t.GetField("knot",flags).GetValue(a)==null,"hidden bitmap release");
     t.GetField("lite",flags).SetValue(a,true);

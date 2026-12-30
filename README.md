@@ -17,8 +17,6 @@ DNS, TLS ve hizmet yanıtlarını tek ekranda kontrol et.</p>
 
 > Bu depo yalnızca kaynak kodunu içerir. WinDivert.dll ve WinDivert64.sys depoya dahil edilmedi. Windows iş akışı istemciyi derler. Sürücüye bağlı testler ve kurulum paketlemesi için doğrulanmış bileşenler gerekir.
 
-> **Dağıtım beklemede.** Önceki kurucudaki antivirüs bulguları ve sürücünün derleme kaynağı henüz açıklığa kavuşmadı. Bu çalışma kopyası genel dağıtım için onaylanmadı.
-
 **Windows 10 ve 11 x64**　 /　 **.NET Framework 4.8**　 /　 **Türkçe ve İngilizce**
 
 vibeport, desteklenen uygulamaların ağ trafiğini Windows üzerinde yerel olarak işler. Bir bağlantı tamamlanmadığında alan adının çözümlenip çözümlenmediğini, güvenli bağlantının kurulup kurulmadığını ve seçili hizmetlerin yanıtlarını ayrı ayrı gösterir. VPN işlevi sunmaz ve IP adresini gizlemez.

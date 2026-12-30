@@ -1,0 +1,29 @@
+name: Hata bildirimi / Bug report
+description: Tekrarlanabilen bir sorunu bildir
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Gizli bilgi, IP, tam günlük veya paket kaydı ekleme. Güvenlik sorunları için SECURITY.md dosyasını oku."
+  - type: input
+    id: versions
+    attributes:
+      label: vibeport and Windows versions
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Tekrarlama adımları / Steps
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Beklenen ve gözlenen sonuç / Expected and actual result
+    validations:
+      required: true
+  - type: input
+    id: code
+    attributes:
+      label: Yalnızca hata kodu / Error code only
